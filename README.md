@@ -4,6 +4,20 @@
 
 用 TypeScript 实现的 CHIP-8 模拟器，Canvas 渲染，Vite 构建。
 
+## CHIP-8 简介
+
+CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解释型编程语言与虚拟机，由 RCA 工程师 Joseph Weisbecker 为 COSMAC VIP 等早期 8 位微机（如 Telmac 1800）开发，主要用于更轻松地编写小游戏和程序。如今它常被当作学习编写模拟器（Emulator）的经典入门项目。
+
+### 核心架构特点
+
+- **内存**：共 4 KB（4096 字节），通常 `0x000–0x1FF` 预留给解释器及内置字体（如 `0x050` 附近存放 0–F 字符），程序一般从 `0x200` 开始加载。
+- **寄存器与堆栈**：16 个 8 位通用寄存器（V0–VF，其中 VF 常作进位/碰撞等标志位）、16 位索引寄存器 I、16 位程序计数器（PC），以及用于子程序调用返回的调用栈。
+- **指令集**：共 35 条双字节（2 字节）指令，涵盖算术逻辑、跳转、子程序、随机数、按键判断与绘图等基础操作。
+- **画面与声音**：64×32 单色像素显示，通过 XOR 方式绘制精灵（Sprite）；配备延迟定时器（Delay Timer）和声音定时器（Sound Timer），均以 60 Hz 递减，声音定时器非零时发出单音蜂鸣。
+- **输入**：16 键十六进制小键盘（0–9、A–F）。
+
+本仓库实现标准 CHIP-8 指令集，未包含 SCHIP / XO-CHIP 等扩展；更详细的中文资料见 [WIKI.md](./WIKI.md)。
+
 ## 仓库结构
 
 本项目是一个 pnpm workspace monorepo：
@@ -115,11 +129,14 @@ if (chip.isNeedRedraw()) {
 - `FX18` 用 `VX` 设置声音计时器；计时期间只起振一次，归零时调用可选的 `stopSound()`。
 
 
-## Intro
+## 参考资料
 
-A CHIP-8 emulator.
-
-## Reference
-
-- https://en.wikipedia.org/wiki/CHIP-8
+- [CHIP-8 — Wikipedia](https://en.wikipedia.org/wiki/CHIP-8)
+- [Building a CHIP-8 Emulator — Austin Morlan](https://austinmorlan.com/posts/chip8_emulator/)
+- [Writing a CHIP-8 emulator — Tobias V. Langhoff](https://tobiasvl.github.io/blog/write-a-chip-8-emulator/)
+- [JamesGriffin/CHIP-8-Emulator — GitHub](https://github.com/JamesGriffin/CHIP-8-Emulator)
+- [What is a CHIP-8 and what is a CHIP-8 emulator? — Quora](https://www.quora.com/What-is-a-Chip-8-and-what-is-a-chip-8-emulator)
+- [CHIP-8: A Classic Computing Simplicity — Medium](https://cfiraguston.medium.com/chip-8-a-classic-computing-simplicity-c2e314bd9803)
+- [CHIP-8 design — Columbia University (PDF)](https://www.cs.columbia.edu/~sedwards/classes/2016/4840-spring/designs/Chip8.pdf)
+- [CHIP-8 CPU — Cornell ECE 5725](https://courses.ece.cornell.edu/ece5990/ECE5725_Fall2016_Projects/Lab_group_bcp39_rk534/cpu.html)
 - [WIKI.md](./WIKI.md)
