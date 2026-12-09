@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CHIP-8">
+  <title>CHIP-8</title>
+  <rect width="64" height="64" rx="12" fill="#0c0e12"/>
+  <rect x="1" y="1" width="62" height="62" rx="11" fill="none" stroke="#2b303b" stroke-width="1.5"/>
+  <!-- 像素点阵的 “8”：上下满宽、腰部收窄，保持可读性 -->
+  <g fill="#ffffff">
+    <rect x="12" y="4" width="40" height="8"/>
+    <rect x="12" y="12" width="8" height="16"/><rect x="44" y="12" width="8" height="16"/>
+    <rect x="20" y="28" width="24" height="8"/>
+    <rect x="12" y="36" width="8" height="16"/><rect x="44" y="36" width="8" height="16"/>
+    <rect x="12" y="52" width="40" height="8"/>
+  </g>
+</svg>
