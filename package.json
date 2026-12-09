@@ -1,22 +1,25 @@
 {
-  "name": "game-emulator-chip8-js",
-  "private": true,
-  "version": "0.0.2",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "loglevel": "^1.9.2"
-  },
-  "devDependencies": {
-    "@types/node": "^24.10.1",
-    "adm-zip": "^0.5.16",
-    "dotenv": "^16.5.0",
-    "typescript": "~5.9.3",
-    "vite": "^7.2.4",
-    "vue-tsc": "^3.1.4"
-  }
+    "name": "game-emulator-chip8-js",
+    "private": true,
+    "version": "0.0.2",
+    "packageManager": "pnpm@11.22.0",
+    "engines": {
+        "node": ">=20",
+        "pnpm": ">=10"
+    },
+    "scripts": {
+        "dev": "pnpm --filter @gaussemu/chip8-web dev",
+        "build": "pnpm --filter @gaussemu/chip8-web build",
+        "preview": "pnpm --filter @gaussemu/chip8-web preview",
+        "typecheck": "pnpm -r --if-present run typecheck",
+        "test": "pnpm --filter @gaussemu/chip8-core test",
+        "archive": "node scripts/archive.cjs",
+        "snapshot": "node scripts/snapshot.cjs",
+        "deploy:zip": "bash shells/zip-archive.sh",
+        "deploy:snapshot": "bash shells/zip-snapshot.sh",
+        "deploy:gh-pages": "bash shells/gh-pages.sh"
+    },
+    "devDependencies": {
+        "adm-zip": "catalog:"
+    }
 }

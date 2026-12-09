@@ -1,5 +1,4 @@
 .vscode
-pnpm-lock.yaml
 package-lock.json
 # Logs
 logs

@@ -1,4 +1,4 @@
-import type { Audio } from "../device/Audio";
+import type { AudioDevice } from "./AudioDevice";
 import { ChipData } from "./ChipData";
 import { getLogger } from "loglevel";
 
@@ -31,7 +31,7 @@ export class Chip {
 
 	private needRedraw: boolean;
 
-	private audio: Audio | null = null;
+	private audio: AudioDevice | null = null;
 
 	constructor() {
 		this.memory = new Uint8Array(4096);
@@ -54,7 +54,7 @@ export class Chip {
 		this.loadFontset();
 	}
 
-	linkAudio(audio: Audio) {
+	linkAudio(audio: AudioDevice) {
 		this.audio = audio;
 	}
 
@@ -96,7 +96,7 @@ export class Chip {
 					}
 					// 0NNN 在地址 NNN 处调用机器代码例程
 					default: {
-						console.error("0NNN Unsupported Opcode!");
+						logger.warn("0NNN Unsupported Opcode!");
 					}
 				}
 				break;
@@ -325,7 +325,7 @@ export class Chip {
 					throw new Error("V[0] is undefined");
 				}
 				this.pc = (this.V[0] + nnn) & 0xFFF;
-				console.error("BNNN Jumps to the address NNN plus V[0] = " + this.pc);
+				logger.info("BNNN Jumps to the address NNN plus V[0] = " + this.pc);
 				break;
 			}
 			// CXNN 将 VX 设置为随机数和 NN 的按位运算的结果
@@ -530,21 +530,18 @@ export class Chip {
 		this.needRedraw = false;
 	}
 
-	public async loadProgram(file: string): Promise<void> {
-		try {
-			// 在浏览器环境中，可以使用 fetch API
-			// 在 Node.js 环境中，可以使用 fs 模块
-			const response = await fetch(file);
-			const buffer = await response.arrayBuffer();
-			const data = new Uint8Array(buffer);
-
-			for (let i = 0; i < data.length; i++) {
-				this.memory[0x200 + i] = data[i]!;
-			}
-		} catch (error) {
-			console.error("Error loading program:", error);
-			throw error;
+	/**
+	 * 把一段 ROM 数据装载到 0x200（CHIP-8 程序起始地址）并复位程序计数器。
+	 * 核心不负责 IO，ROM 的获取（fetch / fs）由宿主完成。
+	 */
+	public loadRom(rom: Uint8Array): void {
+		const maxSize = this.memory.length - 0x200;
+		if (rom.length > maxSize) {
+			throw new RangeError(`ROM is too large: ${rom.length} bytes (max ${maxSize})`);
 		}
+		this.memory.fill(0, 0x200);
+		this.memory.set(rom, 0x200);
+		this.pc = 0x200;
 	}
 
 	public loadFontset(): void {

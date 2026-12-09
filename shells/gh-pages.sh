@@ -3,6 +3,9 @@
 # 确保脚本在遇到错误时停止执行
 set -e
 
+# 统一从仓库根目录执行，保证相对路径（dist、scripts/）正确
+cd "$(dirname "$0")/.."
+
 # 删除旧的目录
 echo "删除旧的构建目录..."
 rm -rf dist
@@ -16,7 +19,7 @@ EOF
 
 # 运行构建脚本
 echo "运行构建脚本..."
-npm run build
+pnpm run build
 
 # 进入构建目录
 cd dist/game-emulator-chip8-js
