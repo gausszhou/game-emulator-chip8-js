@@ -148,6 +148,7 @@ export class Keyboard {
         for (let i = 0; i < this.keyBuffer.length; i++) {
             this.keyBuffer[i] = 0;
         }
+        this.updateRender();
     }
 
     /**

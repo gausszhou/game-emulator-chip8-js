@@ -39,6 +39,12 @@ export class DebugUI {
         this.updatePC();
     }
 
+    /** 切换 ROM 后清空 FPS 采样并立即刷新面板 */
+    public reset(): void {
+        this.frames.length = 0;
+        this.update();
+    }
+
     private updateFps(): void {
         const now = Date.now();
         this.frames.push(now);

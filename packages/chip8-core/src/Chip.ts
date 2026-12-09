@@ -7,50 +7,63 @@ logger.setLevel("warn");
 
 export class Chip {
 	// 内存 4 KB 4096 2 的 12 次方
-	private memory: Uint8Array;
+	private memory = new Uint8Array(4096);
 	// 数据寄存器 16 个 8 bit
-	private V: Uint8Array;
+	private V = new Uint8Array(16);
 	// 地址寄存器 12 位 用于指向内存地址（基址）
-	private I: number;
+	private I = 0;
 	// 程序指针寄存器
-	private pc: number;
+	private pc = 0x200;
 
 	// 堆栈
-	private stack: Uint16Array;
+	private stack = new Uint16Array(16);
 	// 栈顶指针
-	private stackPointer: number;
+	private stackPointer = 0;
 
 	// 定时器
-	private delay_timer: number;
-	private sound_timer: number;
+	private delay_timer = 0;
+	private sound_timer = 0;
 
 	// 键盘输入
-	private keys: Uint8Array;
+	private keys = new Uint8Array(16);
 	// 显示输出
-	private display: Uint8Array;
+	private display = new Uint8Array(64 * 32);
 
-	private needRedraw: boolean;
+	private needRedraw = false;
 
 	private audio: AudioDevice | null = null;
-	private soundActive: boolean = false;
+	private soundActive = false;
 
 	constructor() {
-		this.memory = new Uint8Array(4096);
-		this.V = new Uint8Array(16);
-		this.I = 0x0;
+		this.reset();
+	}
+
+	/**
+	 * 复位全部 CPU 状态（内存、寄存器、栈、定时器、键盘、显存），并重新加载字体集。
+	 * 切换 ROM 或重启模拟器时使用。
+	 */
+	public reset(): void {
+		this.memory.fill(0);
+		this.V.fill(0);
+		this.I = 0;
 		this.pc = 0x200;
 
-		this.stack = new Uint16Array(16);
+		this.stack.fill(0);
 		this.stackPointer = 0;
 
 		this.delay_timer = 0;
 		this.sound_timer = 0;
 
-		this.keys = new Uint8Array(16);
+		this.keys.fill(0);
+		this.display.fill(0);
 
-		this.display = new Uint8Array(64 * 32);
+		// 显存被清空，通知宿主重绘
+		this.needRedraw = true;
 
-		this.needRedraw = false;
+		if (this.soundActive) {
+			this.audio?.stopSound?.();
+			this.soundActive = false;
+		}
 
 		this.loadFontset();
 	}
@@ -556,7 +569,7 @@ export class Chip {
 	}
 
 	/**
-	 * 把一段 ROM 数据装载到 0x200（CHIP-8 程序起始地址）并复位程序计数器。
+	 * 复位模拟器后，把一段 ROM 数据装载到 0x200（CHIP-8 程序起始地址）。
 	 * 核心不负责 IO，ROM 的获取（fetch / fs）由宿主完成。
 	 */
 	public loadRom(rom: Uint8Array): void {
@@ -564,9 +577,8 @@ export class Chip {
 		if (rom.length > maxSize) {
 			throw new RangeError(`ROM is too large: ${rom.length} bytes (max ${maxSize})`);
 		}
-		this.memory.fill(0, 0x200);
+		this.reset();
 		this.memory.set(rom, 0x200);
-		this.pc = 0x200;
 	}
 
 	public loadFontset(): void {

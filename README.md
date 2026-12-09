@@ -25,7 +25,7 @@
 | 包 | 说明 |
 | --- | --- |
 | `@gaussemu/chip8-core` | CHIP-8 CPU 核心。无 DOM 依赖，ROM 由宿主以 `Uint8Array` 传入，可在 Node 中直接测试 |
-| `@gaussemu/chip8-web` | 浏览器宿主：`Emulator` 执行循环、Canvas 屏幕、物理/虚拟键盘、Web Audio 蜂鸣；内置 FPS/寄存器/PC 调试面板，屏幕键盘支持鼠标与触摸按住输入 |
+| `@gaussemu/chip8-web` | 浏览器宿主：`Emulator` 执行循环、Canvas 屏幕、物理/虚拟键盘、Web Audio 蜂鸣；内置 ROM 切换、FPS/寄存器/PC 调试面板，屏幕键盘支持鼠标与触摸按住输入 |
 
 依赖方向：`chip8-web → chip8-core`，核心包不反向依赖应用。核心包以 TypeScript 源码形式导出（`exports` 直接指向 `src/index.ts`），由 Vite/Vitest 直接编译，无需先构建。
 
@@ -91,9 +91,22 @@ if (chip.isNeedRedraw()) {
 
 声音通过实现 `AudioDevice` 接口注入：`chip.linkAudio({ playSound: (...) => ... })`。
 
+## 内置 ROM
+
+页面顶部提供 ROM 下拉框，可在 `apps/web/public/programs/` 中的三个 ROM 间切换；切换时会复位 CPU、清空显存并重新开始：
+
+| ROM | 文件 |
+| --- | --- |
+| Pong 2 | `pong2.c8` |
+| Space Invaders | `invaders.c8` |
+| Tetris | `tetris.c8` |
+
+按键使用 CHIP-8 标准键盘布局（`1 2 3 C` / `4 5 6 D` / `7 8 9 E` / `A 0 B F`）；物理键盘映射为 `1234`、`QWER`、`ASDF`、`ZXCV` 四行，也可以直接用鼠标/触摸按住屏幕键盘。
+
 ## 核心实现约定
 
 - 核心包不依赖 DOM / 网络：ROM 由宿主读取后通过 `loadRom(Uint8Array)` 注入。
+- `loadRom()` 会先调用 `reset()`：清空内存、寄存器、栈、定时器与显存并重新加载字体集，适合运行中切换 ROM。
 - `0NNN`（SYS）按空操作跳过，PC 正常前进（避免执行到填充数据时死循环）。
 - `2NNN` / `00EE` 使用 16 层栈，栈溢出、下溢都会抛错。
 - `BNNN` 只做 `PC = NNN + V0` 跳转，不压栈。

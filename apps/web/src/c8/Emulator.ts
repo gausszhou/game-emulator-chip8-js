@@ -4,9 +4,8 @@ import { Audio } from "./device/Audio";
 import { Screen } from "./device/Screen";
 import { Keyboard } from "./device/Keyboard";
 import { DebugUI } from "./ui/DebugUI";
-
-/** 内置 ROM 的地址，跟随 Vite base 以便部署到子路径 */
-const ROM_URL = `${import.meta.env.BASE_URL}programs/pong2.c8`;
+import { RomPicker } from "./ui/RomPicker";
+import { ROMS, type RomOption } from "./roms";
 
 export class Emulator {
     private container: HTMLElement;
@@ -14,8 +13,13 @@ export class Emulator {
     private audio: Audio;
     private screen: Screen;
     private keyboard: Keyboard;
+    private romPicker: RomPicker;
     private debugUI: DebugUI;
     private isRunning: boolean = false;
+    /** 当前已加载的 ROM */
+    private currentRom: RomOption = ROMS[0];
+    /** 等待执行循环装载的 ROM（切换时在循环内应用，避免并发加载） */
+    private pendingRom: RomOption | null = null;
 
     constructor(container: HTMLElement) {
         this.audio = new Audio();
@@ -47,22 +51,23 @@ export class Emulator {
         this.chip8 = new Chip();
         this.chip8.linkAudio(this.audio);
 
+        this.romPicker = new RomPicker(ROMS, this.currentRom.id, (rom) => this.selectRom(rom));
+        $head.appendChild(this.romPicker.container);
+
         this.debugUI = new DebugUI(this.chip8);
         $head.appendChild(this.debugUI.container);
     }
 
     public async run(): Promise<void> {
-        // 先装载 ROM 再进入执行循环，避免启动瞬间执行空内存
-        await this.loadRom();
+        await this.loadRom(this.currentRom);
         this.isRunning = true;
         while (this.isRunning) {
-            this.chip8.setKeyBuffer(this.keyboard.getKeyBuffer());
-            this.chip8.run();
-            if (this.chip8.isNeedRedraw()) {
-                this.screen.render(this.chip8.getFrameBuffer());
-                this.chip8.removeDrawFlag();
-                this.debugUI.update();
+            if (this.pendingRom) {
+                const next = this.pendingRom;
+                this.pendingRom = null;
+                await this.applyRom(next);
             }
+            this.tick();
             await this.sleep(8);
         }
     }
@@ -71,12 +76,48 @@ export class Emulator {
         this.isRunning = false;
     }
 
-    private async loadRom(): Promise<void> {
-        const response = await fetch(ROM_URL);
+    /** 用户选择 ROM：交给执行循环在下一帧装载 */
+    private selectRom(rom: RomOption): void {
+        if (rom.id === this.currentRom.id) {
+            return;
+        }
+        this.pendingRom = rom;
+    }
+
+    private async applyRom(rom: RomOption): Promise<void> {
+        try {
+            await this.loadRom(rom);
+        } catch (error) {
+            console.error(`Failed to load ROM "${rom.id}"`, error);
+            // 加载失败时把下拉框回滚到当前 ROM
+            this.romPicker.sync(this.currentRom.id);
+        }
+    }
+
+    private async loadRom(rom: RomOption): Promise<void> {
+        const url = `${import.meta.env.BASE_URL}${rom.file}`;
+        const response = await fetch(url);
         if (!response.ok) {
-            throw new Error(`Failed to load ROM: ${ROM_URL} (HTTP ${response.status})`);
+            throw new Error(`Failed to load ROM: ${url} (HTTP ${response.status})`);
         }
         this.chip8.loadRom(new Uint8Array(await response.arrayBuffer()));
+        this.currentRom = rom;
+
+        // 新 ROM 的显存是空的，立即清屏并复位调试信息
+        this.keyboard.clearKeyBuffer();
+        this.screen.render(this.chip8.getFrameBuffer());
+        this.chip8.removeDrawFlag();
+        this.debugUI.reset();
+    }
+
+    private tick(): void {
+        this.chip8.setKeyBuffer(this.keyboard.getKeyBuffer());
+        this.chip8.run();
+        if (this.chip8.isNeedRedraw()) {
+            this.screen.render(this.chip8.getFrameBuffer());
+            this.chip8.removeDrawFlag();
+            this.debugUI.update();
+        }
     }
 
     private sleep(ms: number): Promise<void> {

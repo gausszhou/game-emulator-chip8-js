@@ -19,7 +19,37 @@ describe("Chip.loadRom", () => {
     it("装载程序到 0x200 并复位 PC", () => {
         const chip = load(0x60, 0x05);
         expect(chip.getPC()).toBe(PROGRAM_START);
-        expect(chip.isNeedRedraw()).toBe(false);
+        // loadRom 会复位并清空显存，需要宿主重绘
+        expect(chip.isNeedRedraw()).toBe(true);
+    });
+
+    it("reset 清空寄存器、显存与栈", () => {
+        const chip = load(
+            0xa0, 0x50,
+            0x60, 0x05,
+            0x61, 0x05,
+            0xd1, 0x15,
+        );
+        step(chip, 4);
+        expect(chip.getFrameBuffer().some((pixel) => pixel === 1)).toBe(true);
+
+        chip.reset();
+        expect(chip.getPC()).toBe(PROGRAM_START);
+        expect(chip.getI()).toBe(0);
+        expect(chip.getRegisters().every((value) => value === 0)).toBe(true);
+        expect(chip.getFrameBuffer().every((pixel) => pixel === 0)).toBe(true);
+        expect(chip.isNeedRedraw()).toBe(true);
+    });
+
+    it("loadRom 会清空上一个程序的状态", () => {
+        const chip = load(0x60, 0xaa);
+        step(chip, 1);
+        expect(chip.getRegisters()[0]).toBe(0xaa);
+
+        chip.loadRom(new Uint8Array([0x61, 0xbb]));
+        expect(chip.getRegisters().every((value) => value === 0)).toBe(true);
+        step(chip, 1);
+        expect(chip.getRegisters()[1]).toBe(0xbb);
     });
 
     it("拒绝超过内存上限的 ROM", () => {
