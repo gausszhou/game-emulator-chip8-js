@@ -162,15 +162,4 @@ export class Keyboard {
             this.keyReleased(event.keyCode || event.which);
         });
     }
-
-    /**
-     * 从 DOM 元素解绑键盘事件
-     * @param element 要解绑事件的 DOM 元素
-     */
-    public unbindFromElement(element: HTMLElement): void {
-        // 由于我们使用了匿名函数，这里需要存储引用
-        // 在实际使用中，建议使用具名函数以便解绑
-        element.removeEventListener('keydown', () => { });
-        element.removeEventListener('keyup', () => { });
-    }
 }
