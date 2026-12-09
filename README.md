@@ -38,8 +38,8 @@ CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解
 
 | 包 | 说明 |
 | --- | --- |
-| `@gaussemu/chip8-core` | CHIP-8 CPU 核心。无 DOM 依赖，ROM 由宿主以 `Uint8Array` 传入，可在 Node 中直接测试 |
-| `@gaussemu/chip8-web` | 浏览器宿主：`Emulator` 执行循环、Canvas 屏幕、物理/虚拟键盘、Web Audio 蜂鸣；内置 ROM 切换、FPS/寄存器/PC 调试面板，屏幕键盘支持鼠标与触摸按住输入 |
+| [`@gaussemu/chip8-core`](./packages/chip8-core/README.md) | CHIP-8 CPU 核心。无 DOM 依赖，ROM 由宿主以 `Uint8Array` 传入，可在 Node 中直接测试 |
+| [`@gaussemu/chip8-web`](./apps/web/README.md) | 浏览器宿主：`Emulator` 执行循环、Canvas 屏幕、物理/虚拟键盘、Web Audio 蜂鸣；内置 ROM 切换、FPS/寄存器/PC 调试面板，屏幕键盘支持鼠标与触摸按住输入 |
 
 依赖方向：`chip8-web → chip8-core`，核心包不反向依赖应用。核心包以 TypeScript 源码形式导出（`exports` 直接指向 `src/index.ts`），由 Vite/Vitest 直接编译，无需先构建。
 
