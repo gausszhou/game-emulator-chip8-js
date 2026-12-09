@@ -47,6 +47,11 @@ CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解
 
 核心 API 与指令语义见 [chip8-core/README.md](./packages/chip8-core/README.md)，更完整的资料见 [WIKI.md](./WIKI.md)。
 
+## 路线图与变更
+
+- [ROADMAP.md](./ROADMAP.md)：已完成能力与后续计划
+- [CHANGELOG.md](./CHANGELOG.md)：版本变更记录
+
 ## 参考资料
 
 - [CHIP-8 — Wikipedia](https://en.wikipedia.org/wiki/CHIP-8)
