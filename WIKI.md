@@ -1,19 +1,192 @@
 # CHIP-8
 
-> 摘自维基百科，自由的百科全书
+> 历史与社区部分整理自维基百科；运行模型、指令表与实现语义结合本仓库代码整理。
+> 术语以 [CONTEXT.md](./CONTEXT.md) 为准，核心 API 见 [chip8-core/README.md](./packages/chip8-core/README.md)。
 
-CHIP-8 是一种解释型编程语言 ，由 Joseph Weisbecker 在其 1802 微处理器上开发。它最初用于 COSMAC VIP 和 Telmac 1800 ，这两款 8 位微型计算机于 20 世纪 70 年代中期制造。
+CHIP-8 是一种解释型编程语言与虚拟机，由 RCA 工程师 Joseph Weisbecker 在 1802 微处理器上开发，最初用于 COSMAC VIP 和 Telmac 1800 等 20 世纪 70 年代中后期的 8 位微型计算机。它的设计目标是易于编程，并且比 BASIC 等语言占用更少内存；今天它常被当作学习编写模拟器的经典入门项目。
 
-CHIP-8 的设计目标是易于编程，并且比 BASIC 等其他编程语言占用更少的内存。
+## 历史与社区
 
-已经为许多设备开发了解释器，例如家用电脑 、 微型计算机 、 图形计算器 、 手机和视频游戏机 。
+CHIP-8 的早期用户通过通讯分享程序与解释器扩展，例如 ARESCO 为 COSMAC VIP 用户编写的 *VIPER*，以及为 DREAM 6800 用户编写的 *DREAMER*。VIPER 前三期详细介绍了 VIP 的 CHIP-8 解释器机器码。社区作品包括原创游戏、演示程序和其他平台热门游戏的复刻，部分程序以 CC0 等许可进入公共领域。
 
-## 社区
+20 世纪 70—80 年代出现了多种解释器扩展：CHIP-10 与 Hi-Res CHIP-8 提供高于 64×32 的分辨率，CHIP-8C、CHIP-8X 增加有限的颜色能力。这些扩展大多向下兼容，但也有变体把很少使用的操作码重新用于新指令。后来的 SCHIP 与 XO-CHIP 进一步加入高分辨率、多显存平面与更长 ROM 等能力。
 
-CHIP-8 已在多种设备上得到应用；最早使用 CHIP-8 的社群始于 20 世纪 70 年代的微型计算机 。他们通过通讯分享扩展程序和程序，例如 ARESCO 为 COSMAC VIP 用户编写的 VIPER 通讯，以及为 DREAM 6800 用户编写的 DREAMER 通讯 。在 VIPER 通讯的前三期中，详细介绍了 VIP 的 CHIP-8 解释器的机器代码。
+## 运行模型
 
-CHIP-8 应用包括原创游戏、 演示程序以及其他系统上热门游戏的复刻版。 部分 CHIP-8 应用已采用 Creative Commons Zero 等许可协议发布到公共领域 。
+### 内存布局
 
-## CHIP-8 扩展和变体
+CHIP-8 拥有 4 KB（4096 字节）内存。本项目的布局：
 
-在 20 世纪 70 年代和 80 年代，CHIP-8 用户不仅共享 CHIP-8 程序，还共享对 CHIP-8 解释器的修改和扩展，例如 COSMAC VIP 的 VIPER 杂志。这些扩展包括 CHIP-10 和 Hi-Res CHIP-8，它们引入了比标准 64x32 更高的分辨率；以及 CHIP-8C 和 CHIP-8X，它们扩展了单色显示功能，使其支持有限的颜色，以及其他一些特性。 这些扩展大多向下兼容，因为它们基于原始解释器，尽管有些扩展将很少使用的操作码重新用于新的指令。
+| 地址范围 | 用途 |
+| --- | --- |
+| `0x000–0x04F` | 解释器保留区；本项目未使用 |
+| `0x050–0x09F` | 字体集：16 个字符 × 5 字节，地址 `0x50 + 字符 × 5` |
+| `0x0A0–0x1FF` | 保留区 |
+| `0x200–0xFFF` | ROM 与运行时数据，程序从 `0x200` 开始装载 |
+
+ROM 最大 3584 字节（`4096 − 0x200`）。调用栈不占用这 4 KB，而是核心中独立的 16 项数组。
+
+### 寄存器与栈
+
+| 名称 | 宽度 | 作用 |
+| --- | --- | --- |
+| `V0–VF` | 8 位 × 16 | 通用寄存器；`VF` 用于进位、借位、碰撞等标志 |
+| `I` | 16 位（实际使用 12 位地址） | 索引寄存器，指向内存读写与精灵绘制基址 |
+| `PC` | 16 位 | 程序计数器，指向下一条指令 |
+| 调用栈 | 16 项 | 保存 `CALL` 的返回地址，后进先出 |
+| `DT` / `ST` | 8 位 | 延迟定时器与声音定时器 |
+
+`CALL` 压入 `PC + 2`，`RET` 弹出并跳回；本项目对栈溢出与下溢都会抛错。
+
+### 显示
+
+- 分辨率固定为 **64×32**，单色 1 bpp，帧缓冲共 2048 字节（行优先）。
+- `DXYN` 从 `I` 指向的内存读取 `N` 行、每行 8 位，最高位对应最左像素。
+- 绘制使用 **XOR**：亮像素被再次绘制会擦除，并置 `VF = 1` 表示碰撞；否则 `VF = 0`。
+- 本项目在绘制时对坐标做 `X % 64`、`Y % 32` 环绕；`00E0` 清空帧缓冲。
+
+### 输入
+
+CHIP-8 使用 16 键十六进制小键盘，布局如下：
+
+```text
+1 2 3 C
+4 5 6 D
+7 8 9 E
+A 0 B F
+```
+
+本项目的物理键盘映射：
+
+| 小键盘 | 物理键 | 小键盘 | 物理键 |
+| --- | --- | --- | --- |
+| `1 2 3 C` | `1 2 3 4` | `4 5 6 D` | `Q W E R` |
+| `7 8 9 E` | `A S D F` | `A 0 B F` | `Z X C V` |
+
+屏幕键盘支持鼠标与触摸按住；`EX9E` / `EXA1` 读取按键状态，`FX0A` 等待按键。
+
+### 定时器
+
+按规范，延迟定时器与声音定时器都以 **60 Hz** 递减：`DT` 用于游戏节奏，`ST` 非零时发声。`FX15` / `FX18` 分别写入这两个定时器，`FX07` 读取 `DT`。
+
+> **本项目的差异**：核心在每条指令末尾递减定时器，而不是按 60 Hz 实时驱动。因此定时器值 `N` 实际只维持约 `N − 1` 条后续指令；设成 `1` 时会在设置它的那条指令结束时就归零。Web 宿主每约 8 ms 执行一条指令，游戏速度因此与循环节奏绑定。时间驱动的改造列在 [ROADMAP.md](./ROADMAP.md) 的 0.0.3。
+
+## 指令集
+
+标准 CHIP-8 共 35 条双字节指令。`NNN` 表示 12 位地址，`NN` 表示 8 位立即数，`X` / `Y` 表示寄存器编号。
+
+| 操作码 | 助记符 | 行为 | 本项目备注 |
+| --- | --- | --- | --- |
+| `0NNN` | `SYS addr` | 调用机器码例程 | 忽略，`PC += 2` |
+| `00E0` | `CLS` | 清空显示 | 置重绘标志 |
+| `00EE` | `RET` | 从子程序返回 | 栈空时报错 |
+| `1NNN` | `JP addr` | `PC = NNN` | |
+| `2NNN` | `CALL addr` | 压栈 `PC + 2`，`PC = NNN` | 16 层，溢出报错 |
+| `3XNN` | `SE Vx, byte` | `Vx == NN` 时跳过下一条 | |
+| `4XNN` | `SNE Vx, byte` | `Vx != NN` 时跳过下一条 | |
+| `5XY0` | `SE Vx, Vy` | `Vx == Vy` 时跳过下一条 | |
+| `6XNN` | `LD Vx, byte` | `Vx = NN` | |
+| `7XNN` | `ADD Vx, byte` | `Vx += NN` | 不设置 `VF` |
+| `8XY0` | `LD Vx, Vy` | `Vx = Vy` | |
+| `8XY1` | `OR Vx, Vy` | `Vx = Vx OR Vy` | 不重置 `VF` |
+| `8XY2` | `AND Vx, Vy` | `Vx &= Vy` | 不重置 `VF` |
+| `8XY3` | `XOR Vx, Vy` | `Vx ^= Vy` | 不重置 `VF` |
+| `8XY4` | `ADD Vx, Vy` | `Vx += Vy`，进位写入 `VF` | |
+| `8XY5` | `SUB Vx, Vy` | `Vx -= Vy`，无借位时 `VF = 1` | |
+| `8XY6` | `SHR Vx` | `VF = Vx & 1`，`Vx >>= 1` | 只移位 `VX`，不读 `VY` |
+| `8XY7` | `SUBN Vx, Vy` | `Vx = Vy - Vx`，无借位时 `VF = 1` | |
+| `8XYE` | `SHL Vx` | `VF = Vx >> 7`，`Vx <<= 1` | 只移位 `VX`，不读 `VY` |
+| `9XY0` | `SNE Vx, Vy` | `Vx != Vy` 时跳过下一条 | |
+| `ANNN` | `LD I, addr` | `I = NNN` | |
+| `BNNN` | `JP V0, addr` | `PC = NNN + V0` | 不压栈 |
+| `CXNN` | `RND Vx, byte` | `Vx = random & NN` | |
+| `DXYN` | `DRW Vx, Vy, nibble` | 绘制 8×N 精灵，碰撞写入 `VF` | 坐标环绕 |
+| `EX9E` | `SKP Vx` | 按下 `Vx` 对应键时跳过下一条 | |
+| `EXA1` | `SKNP Vx` | 未按下 `Vx` 对应键时跳过下一条 | |
+| `FX07` | `LD Vx, DT` | `Vx = DT` | |
+| `FX0A` | `LD Vx, K` | 等待按键并写入 `Vx` | 无按键时 `PC` 不前进 |
+| `FX15` | `LD DT, Vx` | `DT = Vx` | 当条指令末尾递减 |
+| `FX18` | `LD ST, Vx` | `ST = Vx` | 末尾开始发声并按指令递减 |
+| `FX1E` | `ADD I, Vx` | `I += Vx` | 不设置 `VF` |
+| `FX29` | `LD F, Vx` | `I = 字体地址(Vx)` | `0x50 + Vx × 5` |
+| `FX33` | `LD B, Vx` | `Vx` 的十进制百/十/个位写入 `I..I+2` | |
+| `FX55` | `LD [I], Vx` | `V0..Vx` 写入 `I` 起的内存 | 不修改 `I` |
+| `FX65` | `LD Vx, [I]` | 从 `I` 起读入 `V0..Vx` | 不修改 `I` |
+
+遇到未实现或非法操作码时，核心会抛出错误而不是静默跳过。
+
+## 本项目的实现语义
+
+完整规范与常见解释器在边界行为上存在差异（quirk）。本项目采用下列默认语义：
+
+| 行为 | 选择 |
+| --- | --- |
+| `0NNN` | 空操作，`PC` 正常前进 |
+| `8XY1/2/3` 对 `VF` | 不重置 |
+| `8XY6/8XYE` 的移位源 | 只操作 `VX`，不读取 `VY` |
+| `FX55/FX65` 后的 `I` | 保持不变 |
+| `BNNN` | 使用 `V0`，不压栈 |
+| `DXYN` 越界坐标 | 环绕到屏幕另一侧 |
+| `7XNN` / `FX1E` 的 `VF` | 不修改 |
+| 定时器 | 按指令递减（见上文差异说明） |
+| `FX0A` | 无按键时停在本条指令；有按键时取第一个按下的键 |
+| 栈溢出 / 下溢 | 抛出错误 |
+| 非法操作码 | 抛出错误 |
+
+这些选择记录在 [ADR 0002](./docs/adr/0002-standard-chip8-semantics.md)。如果未来加入 quirk 配置，默认值仍保持上表。
+
+## 扩展与变体
+
+- **SCHIP**：128×64 高分辨率、hires 字体、`00CN` 滚动、`00FB/00FC` 等。
+- **XO-CHIP**：多显存平面、平面选择、`5XY2/5XY3`、长 ROM。
+- **CHIP-10 / Hi-Res / CHIP-8C / CHIP-8X**：早期社区扩展，主要是分辨率与有限颜色。
+
+本项目当前只实现标准 CHIP-8，不包含上述扩展；扩展计划见 [ROADMAP.md](./ROADMAP.md)。
+
+## 本项目结构
+
+- [核心 `@gaussemu/chip8-core`](./packages/chip8-core/README.md)：纯状态机，不依赖 DOM / 网络，ROM 以 `Uint8Array` 注入。
+- [浏览器宿主 `@gaussemu/chip8-web`](./apps/web/README.md)：执行循环、Canvas、键盘、Web Audio、ROM 选择与调试面板。
+- 边界决策见 [ADR 0001](./docs/adr/0001-core-host-boundary.md)。
+
+一次典型执行：
+
+```text
+宿主 fetch ROM
+  → chip.loadRom(bytes)     // 校验大小、复位、写入 0x200
+  → loop: chip.run()        // 执行一条指令
+       ├─ 键缓冲 → chip.setKeyBuffer()
+       ├─ needRedraw? → screen.render(frameBuffer)
+       └─ sleep(8ms)
+```
+
+## 测试与调试
+
+```bash
+pnpm test                              # 核心单测（Vitest）
+pnpm --filter @gaussemu/chip8-core test
+pnpm typecheck
+```
+
+当前 16 个用例覆盖 ROM 装载、算术/移位、`DXYN` 绘制与碰撞、清屏、字体地址、`CALL/RET`、栈异常、`BNNN`、`0NNN`、`FX55/FX65` 与 `FX18`。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
+
+## 常见问题
+
+**画面空白**：检查 `programs/*.c8` 是否随构建输出、`VITE_BASE_URL` 是否与部署子路径一致；网络面板中 ROM 请求应为 200。
+
+**速度偏快或偏慢**：本项目定时器按指令递减，调整宿主循环的 sleep 会同时改变游戏速度与定时器；按 60 Hz 时间驱动的改造见 ROADMAP。
+
+**按键无反应**：确认页面已获得焦点，物理键盘只映射 `1234/QWER/ASDF/ZXCV` 四行；也可以直接按住屏幕键盘。`FX0A` 会一直等待，直到有键按下。
+
+**没有声音**：浏览器通常要求先有一次用户交互；声音由 `AudioDevice` 注入，Web Audio 默认 800 Hz、200 ms。
+
+**支持 SCHIP / XO-CHIP 吗**：暂不支持，见「扩展与变体」。
+
+## 延伸阅读
+
+- [CHIP-8 — Wikipedia](https://en.wikipedia.org/wiki/CHIP-8)
+- [Building a CHIP-8 Emulator — Austin Morlan](https://austinmorlan.com/posts/chip8_emulator/)
+- [Writing a CHIP-8 emulator — Tobias V. Langhoff](https://tobiasvl.github.io/blog/write-a-chip-8-emulator/)
+- [JamesGriffin/CHIP-8-Emulator](https://github.com/JamesGriffin/CHIP-8-Emulator)
+- [CHIP-8 design — Columbia University (PDF)](https://www.cs.columbia.edu/~sedwards/classes/2016/4840-spring/designs/Chip8.pdf)
+- [CHIP-8 CPU — Cornell ECE 5725](https://courses.ece.cornell.edu/ece5990/ECE5725_Fall2016_Projects/Lab_group_bcp39_rk534/cpu.html)
