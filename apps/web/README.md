@@ -1,6 +1,6 @@
 # @gaussemu/chip8-web
 
-CHIP-8 模拟器的浏览器宿主：把核心的显存绘制到 Canvas，把物理键盘与屏幕键盘映射为 CHIP-8 键盘，用 Web Audio 实现蜂鸣，并提供 ROM 切换与调试面板。
+CHIP-8 模拟器的浏览器宿主：把核心的显存绘制到 Canvas，把物理键盘与屏幕键盘映射为 CHIP-8 小键盘，用 Web Audio 实现蜂鸣，并提供 ROM 切换与调试面板。
 
 ## 功能
 

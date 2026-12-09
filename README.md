@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/gausszhou/game-emulator-chip8-js/actions/workflows/ci.yml/badge.svg)](https://github.com/gausszhou/game-emulator-chip8-js/actions/workflows/ci.yml)
 
-用 TypeScript 实现的 CHIP-8 模拟器：Canvas 渲染、物理/屏幕键盘、Web Audio 声音、内置 ROM 切换与调试面板。仓库为 pnpm workspace，CPU 核心与浏览器宿主分离。
+用 TypeScript 实现的 CHIP-8 模拟器：Canvas 渲染、物理/屏幕键盘、Web Audio 声音、内置 ROM 切换与调试面板。仓库为 pnpm workspace，核心与浏览器宿主分离。
 
 线上体验：<https://gausszhou.github.io/game-emulator-chip8-js/>
 
@@ -51,6 +51,8 @@ CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解
 
 - [ROADMAP.md](./ROADMAP.md)：已完成能力与后续计划
 - [CHANGELOG.md](./CHANGELOG.md)：版本变更记录
+- [CONTEXT.md](./CONTEXT.md)：领域术语表
+- [docs/adr/](./docs/adr/)：架构决策记录
 
 ## 参考资料
 
