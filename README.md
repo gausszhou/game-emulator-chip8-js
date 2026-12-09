@@ -1,5 +1,7 @@
 # CHIP-8 Emulator (TypeScript)
 
+[![CI](https://github.com/gausszhou/game-emulator-chip8-js/actions/workflows/ci.yml/badge.svg)](https://github.com/gausszhou/game-emulator-chip8-js/actions/workflows/ci.yml)
+
 用 TypeScript 实现的 CHIP-8 模拟器，Canvas 渲染，Vite 构建。
 
 ## 仓库结构
@@ -62,6 +64,15 @@ pnpm deploy:gh-pages   # shells/gh-pages.sh：构建并推送 gh-pages 分支
 ```
 
 归档脚本从根 `package.json` 读取 `name`/`version` 生成 `out/<name>_v<version>.zip`。
+
+## 持续集成与部署
+
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml)：
+
+- push 到 `main`、提交 PR 或手动触发时执行：`pnpm install --frozen-lockfile` → `typecheck` → `test` → `build`，并上传 `dist` 构建产物。
+- `main` 上验证通过后自动部署：以 base `/game-emulator-chip8-js/` 构建，生成 `404.html` 与 `.nojekyll`，强制推送到 `gh-pages` 分支。
+- 仓库 Pages 已配置为从 `gh-pages` 分支发布，无需额外设置；站点：<https://gausszhou.github.io/game-emulator-chip8-js/>。
+- 本地仍可用 `pnpm deploy:gh-pages` 手动部署，二者产出一致。
 
 ## 核心用法
 
