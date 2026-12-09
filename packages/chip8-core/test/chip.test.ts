@@ -36,8 +36,37 @@ describe("Chip 指令执行", () => {
         expect(chip.getPC()).toBe(PROGRAM_START + 4);
     });
 
+    it("8XY5 / 8XY7 在 VX == VY 时视为无借位", () => {
+        const sub = load(0x60, 0x05, 0x61, 0x05, 0x80, 0x15); // V0 -= V1
+        step(sub, 3);
+        expect(sub.getRegisters()[0]).toBe(0x00);
+        expect(sub.getRegisters()[0x0f]).toBe(1);
+
+        const rsub = load(0x60, 0x05, 0x61, 0x05, 0x80, 0x17); // V0 = V1 - V0
+        step(rsub, 3);
+        expect(rsub.getRegisters()[0]).toBe(0x00);
+        expect(rsub.getRegisters()[0x0f]).toBe(1);
+    });
+
+    it("8XY6 / 8XYE 移位并把移出的位写入 VF", () => {
+        const shr = load(0x60, 0x03, 0x80, 0x06);
+        step(shr, 2);
+        expect(shr.getRegisters()[0]).toBe(0x01);
+        expect(shr.getRegisters()[0x0f]).toBe(1);
+
+        const shl = load(0x60, 0x81, 0x80, 0x0e);
+        step(shl, 2);
+        expect(shl.getRegisters()[0]).toBe(0x02);
+        expect(shl.getRegisters()[0x0f]).toBe(1);
+
+        const noCarry = load(0x60, 0x40, 0x80, 0x0e);
+        step(noCarry, 2);
+        expect(noCarry.getRegisters()[0]).toBe(0x80);
+        expect(noCarry.getRegisters()[0x0f]).toBe(0);
+    });
+
     it("DXYN 绘制 sprite 并置位重绘标记", () => {
-        // I = 字符 '0' 的字体地址；V0 = V1 = 5；在 (5,5) 画 5 行
+        // I = 字符 '0' 的字体地址；在 (5,5) 画 5 行
         const chip = load(
             0xa0, 0x50,
             0x60, 0x05,
@@ -68,5 +97,71 @@ describe("Chip 指令执行", () => {
         const chip = load(0x60, 0x0a, 0xf0, 0x29);
         step(chip, 2);
         expect(chip.getI()).toBe(0x50 + 0x0a * 5);
+    });
+
+    it("2NNN / 00EE 正确压栈并返回 CALL 之后", () => {
+        const chip = load(
+            0x22, 0x06, // 0x200: CALL 0x206
+            0x60, 0x01, // 0x202: V0 = 1（返回后执行）
+            0x00, 0x00, // 0x204: 空操作
+            0x00, 0xee, // 0x206: RET
+        );
+        step(chip, 1);
+        expect(chip.getPC()).toBe(0x206);
+
+        step(chip, 2);
+        expect(chip.getRegisters()[0]).toBe(0x01);
+        expect(chip.getPC()).toBe(0x204);
+    });
+
+    it("00EE 在空栈上抛出错误", () => {
+        const chip = load(0x00, 0xee);
+        expect(() => chip.run()).toThrow(/Stack underflow/);
+    });
+
+    it("BNNN 只跳转，不压栈", () => {
+        const chip = load(
+            0xb2, 0x06, // 0x200: JP V0 + 0x206，V0 = 0
+            0x00, 0x00,
+            0x00, 0x00,
+            0x00, 0xee, // 0x206: RET（若 BNNN 误压栈则不会报错）
+        );
+        step(chip, 1);
+        expect(chip.getPC()).toBe(0x206);
+        expect(() => chip.run()).toThrow(/Stack underflow/);
+    });
+
+    it("0NNN 作为空操作跳过，PC 正常前进", () => {
+        const chip = load(0x01, 0x23); // SYS 0x123
+        step(chip, 1);
+        expect(chip.getPC()).toBe(PROGRAM_START + 2);
+    });
+
+    it("FX55 / FX65 读写内存且不修改 I", () => {
+        const chip = load(
+            0x60, 0xaa,
+            0x61, 0xbb,
+            0xa3, 0x00, // I = 0x300
+            0xf1, 0x55, // 存 V0、V1
+            0xa3, 0x00, // 重置 I
+            0x60, 0x00,
+            0x61, 0x00,
+            0xf1, 0x65, // 读回 V0、V1
+        );
+        step(chip, 8);
+        expect(chip.getRegisters()[0]).toBe(0xaa);
+        expect(chip.getRegisters()[1]).toBe(0xbb);
+        expect(chip.getI()).toBe(0x300);
+    });
+
+    it("FX18 用 VX 设置声音计时器，期间只起振一次", () => {
+        const events: string[] = [];
+        const chip = load(0x60, 0x02, 0xf0, 0x18, 0x60, 0x03);
+        chip.linkAudio({
+            playSound: () => events.push("play"),
+            stopSound: () => events.push("stop"),
+        });
+        step(chip, 3);
+        expect(events).toEqual(["play", "stop"]);
     });
 });

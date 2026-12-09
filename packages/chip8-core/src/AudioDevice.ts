@@ -10,4 +10,9 @@ export interface AudioDevice {
      * @param duration 持续时间（毫秒）
      */
     playSound(frequency?: number, duration?: number): void;
+
+    /**
+     * 停止当前正在播放的声音（声音计时器归零时调用）。
+     */
+    stopSound?(): void;
 }

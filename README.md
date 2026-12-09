@@ -80,6 +80,17 @@ if (chip.isNeedRedraw()) {
 
 声音通过实现 `AudioDevice` 接口注入：`chip.linkAudio({ playSound: (...) => ... })`。
 
+## 核心实现约定
+
+- 核心包不依赖 DOM / 网络：ROM 由宿主读取后通过 `loadRom(Uint8Array)` 注入。
+- `0NNN`（SYS）按空操作跳过，PC 正常前进（避免执行到填充数据时死循环）。
+- `2NNN` / `00EE` 使用 16 层栈，栈溢出、下溢都会抛错。
+- `BNNN` 只做 `PC = NNN + V0` 跳转，不压栈。
+- `8XY6` / `8XYE` 只操作 `VX`（原版 CHIP-8 语义，不把 `VY` 移入），`VF` 保存移出的位。
+- `FX55` / `FX65` 读写内存后不修改 `I`。
+- `FX18` 用 `VX` 设置声音计时器；计时期间只起振一次，归零时调用可选的 `stopSound()`。
+
+
 ## Intro
 
 A CHIP-8 emulator.

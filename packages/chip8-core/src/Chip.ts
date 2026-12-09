@@ -32,6 +32,7 @@ export class Chip {
 	private needRedraw: boolean;
 
 	private audio: AudioDevice | null = null;
+	private soundActive: boolean = false;
 
 	constructor() {
 		this.memory = new Uint8Array(4096);
@@ -85,18 +86,24 @@ export class Chip {
 					}
 					// 00EE 从子例程返回
 					case 0x00EE: {
+						if (this.stackPointer === 0) {
+							throw new Error("Stack underflow: no return address");
+						}
 						this.stackPointer--;
 						const addr = this.stack[this.stackPointer];
 						if (addr === undefined) {
 							throw new Error("Stack underflow: no return address");
 						}
-						this.pc = addr + 2;
+						this.pc = addr;
 						logger.info("00EE Returning to " + this.pc.toString(16).toUpperCase());
 						break;
 					}
 					// 0NNN 在地址 NNN 处调用机器代码例程
 					default: {
-						logger.warn("0NNN Unsupported Opcode!");
+						// 现代解释器不执行机器码例程，按空操作跳过，避免 PC 不前进导致死循环
+						this.pc += 2;
+						logger.warn("0NNN SYS call ignored: 0x" + (opcode & 0x0FFF).toString(16).toUpperCase());
+						break;
 					}
 				}
 				break;
@@ -110,7 +117,10 @@ export class Chip {
 			}
 			// 2NNN 在 NNN 处调用子例程。
 			case 0x2000: {
-				this.stack[this.stackPointer] = this.pc;
+				if (this.stackPointer >= this.stack.length) {
+					throw new Error("Stack overflow: subroutine nesting too deep");
+				}
+				this.stack[this.stackPointer] = this.pc + 2;
 				this.stackPointer += 1;
 				this.pc = (opcode & 0x0FFF);
 				logger.info("2NNN Calls subroutine at " + this.pc.toString(16).toUpperCase());
@@ -242,7 +252,7 @@ export class Chip {
 						const y = (opcode & 0x00F0) >> 4;
 						if (this.V[y] === undefined) throw new Error("V[y] is undefined");
 						if (this.V[x] === undefined || this.V[y] === undefined) throw new Error("V[x] or V[y] is undefined");
-						if (this.V[x] > this.V[y]) {
+						if (this.V[x] >= this.V[y]) {
 							this.V[0xF] = 1;
 							logger.info("8XY5 No Borrow");
 						} else {
@@ -270,17 +280,27 @@ export class Chip {
 						const y = (opcode & 0x00F0) >> 4;
 						if (this.V[y] === undefined) throw new Error("V[y] is undefined");
 						if (this.V[x] === undefined || this.V[y] === undefined) throw new Error("V[x] or V[y] is undefined");
-						if (this.V[y] > this.V[x]) {
+						if (this.V[y] >= this.V[x]) {
 							this.V[0xF] = 1;
 						} else {
 							this.V[0xF] = 0;
 						}
-						this.V[x] = this.V[y] - this.V[x];
+						this.V[x] = (this.V[y] - this.V[x]) & 0xFF;
 						this.pc += 2;
 						logger.info("8XY7 Sets V[" + x + "] to V[" + y + "] - V[" + x + "] = " + this.V[x]);
 						break;
 					}
-					// 8XYE TODO
+					// 8XYE 将 VX 向左移动 1，VF 记录移位前的最高位
+					case 0x000E: {
+						const x = (opcode & 0x0F00) >> 8;
+						const value = this.V[x];
+						if (value === undefined) throw new Error("V[x] is undefined");
+						this.V[0xF] = (value & 0x80) >> 7;
+						this.V[x] = (value << 1) & 0xFF;
+						this.pc += 2;
+						logger.info("8XYE Shifts V[" + x + "] to the left by 1");
+						break;
+					}
 					default:
 						throw new Error("Unsupported Opcode! 0x8000");
 						break;
@@ -318,14 +338,12 @@ export class Chip {
 			}
 			// BNNN 跳转到地址 NNN 加 V0
 			case 0xB000: {
-				this.stack[this.stackPointer] = this.pc;
-				this.stackPointer += 1;
 				const nnn = (opcode & 0x0FFF);
 				if (this.V[0] === undefined) {
 					throw new Error("V[0] is undefined");
 				}
 				this.pc = (this.V[0] + nnn) & 0xFFF;
-				logger.info("BNNN Jumps to the address NNN plus V[0] = " + this.pc);
+				logger.info("BNNN Jumps to the address NNN plus V[0] = " + this.pc.toString(16).toUpperCase());
 				break;
 			}
 			// CXNN 将 VX 设置为随机数和 NN 的按位运算的结果
@@ -440,9 +458,9 @@ export class Chip {
 					// FX18 将声音计时器设置为 VX
 					case 0x0018: {
 						const x = (opcode & 0x0F00) >> 8;
-						this.sound_timer = 1; // 调整为只发一次声音
+						this.sound_timer = (this.V[x] ?? 0) & 0xFF;
 						this.pc += 2;
-						logger.info("FX18 Sets the sound timer to VX." + this.V[x]);
+						logger.info("FX18 Sets the sound timer to V[" + x + "] = " + this.sound_timer);
 						break;
 					}
 					// FX29 将 I 设置为字符在 VX 中的 sprite 位置
@@ -485,15 +503,14 @@ export class Chip {
 						logger.info("FX55 Stores from V0 to VX (including VX) in memory, starting at address I.");
 						break;
 					}
-					// FX65 使用内存中的值从 V0 填充到 VX
+					// FX65 使用内存中的值从 V0 填充到 VX（I 保持不变，与 FX55 对称）
 					case 0x0065: {
 						const x = (opcode & 0x0F00) >> 8;
 						for (let i = 0; i <= x; i++) {
 							this.V[i] = this.memory[this.I + i]!;
 						}
-						this.I = this.I + x + 1;
 						this.pc += 2;
-						logger.info("FX65 Fills from V[0] to V[" + x + "] with values from memory[0x" + (this.I & 0xFF).toString(16).toUpperCase() + "]");
+						logger.info("FX65 Fills from V[0] to V[" + x + "] with values from memory[0x" + (this.I & 0xFFF).toString(16).toUpperCase() + "]");
 						break;
 					}
 					default: {
@@ -510,8 +527,16 @@ export class Chip {
 		}
 
 		if (this.sound_timer > 0) {
+			// 计时器从 0 变为正值时开始发声，归零时停止，避免每条指令重复起振
+			if (!this.soundActive) {
+				this.audio?.playSound();
+				this.soundActive = true;
+			}
 			this.sound_timer--;
-			this.audio?.playSound();
+			if (this.sound_timer === 0) {
+				this.audio?.stopSound?.();
+				this.soundActive = false;
+			}
 		}
 		if (this.delay_timer > 0) {
 			this.delay_timer--;
