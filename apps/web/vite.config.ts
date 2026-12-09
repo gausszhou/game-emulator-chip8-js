@@ -15,6 +15,9 @@ const outDir = path.resolve(repoRoot, process.env.VITE_BUILD_DIR || "dist");
 export default defineConfig({
     base: process.env.VITE_BASE_URL || "/",
     envDir: repoRoot,
+    server: {
+        port: 9828,
+    },
     build: {
         outDir,
         emptyOutDir: true,

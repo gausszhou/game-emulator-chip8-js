@@ -53,7 +53,7 @@ CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解
 ```bash
 pnpm install
 
-pnpm dev          # 启动 apps/web 开发服务器
+pnpm dev          # 启动 apps/web 开发服务器（默认端口 9828）
 pnpm typecheck    # 对所有包做 tsc 类型检查
 pnpm test         # 运行核心包单测（Vitest）
 pnpm build        # 构建 apps/web，输出到仓库根目录 dist/
