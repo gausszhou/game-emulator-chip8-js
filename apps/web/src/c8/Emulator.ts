@@ -3,6 +3,7 @@ import { Chip } from "@gaussemu/chip8-core";
 import { Audio } from "./device/Audio";
 import { Screen } from "./device/Screen";
 import { Keyboard } from "./device/Keyboard";
+import { DebugUI } from "./ui/DebugUI";
 
 /** 内置 ROM 的地址，跟随 Vite base 以便部署到子路径 */
 const ROM_URL = `${import.meta.env.BASE_URL}programs/pong2.c8`;
@@ -13,10 +14,16 @@ export class Emulator {
     private audio: Audio;
     private screen: Screen;
     private keyboard: Keyboard;
+    private debugUI: DebugUI;
     private isRunning: boolean = false;
 
     constructor(container: HTMLElement) {
         this.audio = new Audio();
+
+        const $head = document.createElement("div");
+        $head.classList.add("c8-head");
+        const $body = document.createElement("div");
+        $body.classList.add("c8-body");
 
         const $screen = document.createElement("div");
         $screen.classList.add("screen-container");
@@ -27,15 +34,21 @@ export class Emulator {
         this.keyboard = new Keyboard($keyboard);
         this.keyboard.bindToElement(document.documentElement);
 
-        this.container = container;
+        $body.appendChild($screen);
+        $body.appendChild($keyboard);
+
         const box = document.createElement("div");
-        box.appendChild($screen);
-        box.appendChild($keyboard);
         box.classList.add("c8-container");
+        box.appendChild($head);
+        box.appendChild($body);
+        this.container = container;
         this.container.appendChild(box);
 
         this.chip8 = new Chip();
         this.chip8.linkAudio(this.audio);
+
+        this.debugUI = new DebugUI(this.chip8);
+        $head.appendChild(this.debugUI.container);
     }
 
     public async run(): Promise<void> {
@@ -48,6 +61,7 @@ export class Emulator {
             if (this.chip8.isNeedRedraw()) {
                 this.screen.render(this.chip8.getFrameBuffer());
                 this.chip8.removeDrawFlag();
+                this.debugUI.update();
             }
             await this.sleep(8);
         }

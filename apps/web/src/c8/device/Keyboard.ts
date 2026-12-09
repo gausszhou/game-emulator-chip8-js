@@ -16,6 +16,7 @@ export class Keyboard {
     private keyPanel: HTMLDivElement;
     private keyBuffer: number[];
     private keyIdToKey: number[];
+    private pressedVirtualKey: number | null = null;
 
     constructor(container: HTMLElement) {
         this.container = container;
@@ -24,6 +25,7 @@ export class Keyboard {
         this.keyBuffer = new Array(16).fill(0);
         this.keyIdToKey = new Array(256).fill(-1);
         this.fillKeyIds();
+        this.bindPanelPointer();
     }
 
     private createKeyboardPanel() {
@@ -161,5 +163,40 @@ export class Keyboard {
         element.addEventListener('keyup', (event: KeyboardEvent) => {
             this.keyReleased(event.keyCode || event.which);
         });
+    }
+
+    /**
+     * 屏幕键盘的指针按下处理：按住期间按键保持按下，松开后释放。
+     * 同时覆盖鼠标与触摸（Pointer Events）。
+     */
+    private bindPanelPointer(): void {
+        this.keyPanel.addEventListener('pointerdown', (event: PointerEvent) => {
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            const key = this.resolveKey(event.target);
+            if (key === null) return;
+            event.preventDefault();
+            this.pressedVirtualKey = key;
+            this.keyBuffer[key] = 1;
+            this.updateRender();
+        });
+
+        // 在 window 上监听释放，避免指针移出键盘后按键卡在按下状态
+        window.addEventListener('pointerup', this.releaseVirtualKey);
+        window.addEventListener('pointercancel', this.releaseVirtualKey);
+    }
+
+    private releaseVirtualKey = (): void => {
+        if (this.pressedVirtualKey === null) return;
+        this.keyBuffer[this.pressedVirtualKey] = 0;
+        this.pressedVirtualKey = null;
+        this.updateRender();
+    };
+
+    private resolveKey(target: EventTarget | null): number | null {
+        if (!(target instanceof HTMLElement)) return null;
+        const keyElement = target.closest<HTMLElement>('.key');
+        if (!keyElement) return null;
+        const key = Number(keyElement.dataset.value);
+        return Number.isInteger(key) && key >= 0 && key < 16 ? key : null;
     }
 }

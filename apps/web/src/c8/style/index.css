@@ -1,7 +1,28 @@
 .c8-container {
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.c8-head {
+    display: flex;
+    justify-content: center;
+}
+
+.c8-body {
+    display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.debug-container {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.4;
+    user-select: none;
 }
 
 .screen-container {
@@ -13,7 +34,6 @@
 }
 
 .keyboard-panel {
-    height: 320px;
     height: 320px;
     display: flex;
     flex-direction: column;
