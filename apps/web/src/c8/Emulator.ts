@@ -1,5 +1,5 @@
 import "./style/index.css";
-import { Chip } from "@game-emulator/chip8-core";
+import { Chip, type ChipState } from "@game-emulator/chip8-core";
 import { Audio } from "./device/Audio";
 import { Screen } from "./device/Screen";
 import { Keyboard } from "./device/Keyboard";
@@ -16,6 +16,7 @@ type StoredRom =
 
 const STORAGE_KEY = "chip8:last-rom";
 const KEYMAP_KEY = "chip8:keymap";
+const SAVESTATE_KEY = "chip8:savestate";
 
 function bytesToBase64(bytes: Uint8Array): string {
     let binary = "";
@@ -61,6 +62,9 @@ export class Emulator {
     private localName: string | null = null;
     /** 当前 ROM 来源提示 */
     private sourceLabel: HTMLElement;
+    /** 存档/读档等一次性操作的状态提示 */
+    private statusLabel: HTMLElement;
+    private statusTimer: number | undefined;
     /** 本地 ROM 文件选择器 */
     private fileInput: HTMLInputElement;
 
@@ -94,6 +98,9 @@ export class Emulator {
 
         this.sourceLabel = document.createElement("div");
         this.sourceLabel.classList.add("rom-source");
+        this.statusLabel = document.createElement("div");
+        this.statusLabel.classList.add("save-status");
+        this.statusLabel.setAttribute("aria-live", "polite");
         this.fileInput = document.createElement("input");
         this.fileInput.type = "file";
         this.fileInput.accept = ".c8,application/octet-stream";
@@ -136,8 +143,11 @@ export class Emulator {
             reset: () => this.reset(),
             importRom: () => this.fileInput.click(),
             openKeymap: () => this.keymapPanel.open(),
+            saveState: () => this.saveState(),
+            loadState: () => this.loadState(),
         });
         $head.appendChild(this.controls.container);
+        $head.appendChild(this.statusLabel);
 
         this.keymapPanel = new KeymapPanel(this.keyboard.getMapping(), (mapping) => {
             this.keyboard.setMapping(mapping);
@@ -392,6 +402,55 @@ export class Emulator {
         this.debugUI.reset();
         this.lastTimerAt = performance.now();
         this.updateSourceLabel();
+    }
+
+    /** 保存当前虚拟机状态到 localStorage（单槽位）。 */
+    public saveState(): void {
+        try {
+            const state = this.chip8.getState();
+            const rom = this.localName ?? this.currentRom.name;
+            localStorage.setItem(SAVESTATE_KEY, JSON.stringify({ state, rom, savedAt: Date.now() }));
+            this.setStatus(`已存档：${rom}`);
+        } catch (error) {
+            console.error("Failed to save state", error);
+            this.setStatus("存档失败");
+        }
+    }
+
+    /** 从 localStorage 恢复最近一次存档；损坏时保持当前状态。 */
+    public loadState(): void {
+        try {
+            const raw = localStorage.getItem(SAVESTATE_KEY);
+            if (!raw) {
+                this.setStatus("没有可读取的存档");
+                return;
+            }
+            const saved = JSON.parse(raw) as { state?: ChipState; rom?: string };
+            if (!saved.state) {
+                throw new Error("Missing state");
+            }
+            this.chip8.loadState(saved.state);
+            this.keyboard.clearKeyBuffer();
+            this.screen.render(this.chip8.getFrameBuffer());
+            this.chip8.removeDrawFlag();
+            this.debugUI.reset();
+            this.lastTimerAt = performance.now();
+            this.setStatus(`已读档：${saved.rom ?? "未知 ROM"}`);
+        } catch (error) {
+            console.error("Failed to load state", error);
+            this.setStatus("存档损坏，无法读取");
+        }
+    }
+
+    private setStatus(text: string): void {
+        this.statusLabel.textContent = text;
+        if (this.statusTimer !== undefined) {
+            window.clearTimeout(this.statusTimer);
+        }
+        this.statusTimer = window.setTimeout(() => {
+            this.statusLabel.textContent = "";
+            this.statusTimer = undefined;
+        }, 2500);
     }
 
     /** 一帧：先按 60 Hz 推进定时器，再执行本帧的指令并重绘 */

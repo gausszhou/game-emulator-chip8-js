@@ -12,6 +12,7 @@ CHIP-8 模拟器的浏览器宿主：把核心的显存绘制到 Canvas，把物
 - 本地 ROM 导入（按钮或拖拽），并记住上次使用的内置/本地 ROM
 - 物理键盘映射配置：点击「键位」逐键修改，写入 `localStorage`
 - ROM 深链接：`?rom=pong2|invaders|tetris`，切换内置 ROM 时同步地址栏
+- 存档 / 读档：单槽位保存到 `localStorage`，恢复后继续执行
 - 延迟/声音定时器按 60 Hz 推进，与每秒指令数解耦
 - 调试面板：FPS、`V0–VF`、PC，与画面左对齐
 - 声音定时器通过 Web Audio 播放单音

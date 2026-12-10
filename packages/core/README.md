@@ -51,9 +51,19 @@ if (chip.isNeedRedraw()) {
 | `getFrameBuffer()` | 返回内部 2048 字节显存（64×32，行优先） |
 | `isNeedRedraw()` / `removeDrawFlag()` | 查询/清除重绘标志 |
 | `setQuirks(quirks)` / `getQuirks()` | 增量更新 / 读取 quirk 配置 |
+| `getState()` / `loadState(state)` | 导出 / 恢复完整虚拟机状态（见下文） |
 | `linkAudio(audio: AudioDevice)` | 注入声音设备 |
 | `setKeyBuffer(keys: number[])` / `setKey(key, pressed)` | 设置 16 键状态（0/1） |
 | `getPC()` / `getRegisters()` / `getI()` | 调试读取 PC、`V0–VF`、`I` |
+
+## 状态存档
+
+`getState()` 返回可 JSON 序列化的 `ChipState`（含内存、寄存器、`I`、`PC`、栈、定时器与显存），`loadState()` 会校验长度与取值范围，并在恢复后强制重绘。格式版本由 `CHIP8_STATE_VERSION` 标识。
+
+```ts
+const saved = chip.getState();
+otherChip.loadState(saved);
+```
 
 ## Quirk 配置
 
@@ -102,6 +112,7 @@ interface AudioDevice {
 src/
 ├── Chip.ts         # CPU、指令解释、显存、定时器
 ├── ChipData.ts     # 0x50 处的 0–F 字体集
+├── ChipState.ts    # 可序列化状态与版本号
 ├── AudioDevice.ts  # 声音设备接口
 └── index.ts        # 公开导出
 ```
@@ -118,6 +129,7 @@ pnpm --filter @game-emulator/chip8-core test:watch
 
 - [chip.test.ts](./test/chip.test.ts)：装载/复位、算术/移位、绘图与碰撞、栈异常、定时器等行为；
 - [opcodes.test.ts](./test/opcodes.test.ts)：35 条标准指令逐条覆盖；
-- [roms.test.ts](./test/roms.test.ts)：三个内置 ROM 运行 5000 条指令后的显存快照。
+- [roms.test.ts](./test/roms.test.ts)：三个内置 ROM 运行 5000 条指令后的显存快照；
+- [state.test.ts](./test/state.test.ts)：状态导出/恢复与非法存档校验。
 
-当前共 56 个用例。
+当前共 65 个用例。

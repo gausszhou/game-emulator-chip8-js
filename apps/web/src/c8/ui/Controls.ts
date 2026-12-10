@@ -4,6 +4,8 @@ export interface ControlHandlers {
     reset: () => void;
     importRom: () => void;
     openKeymap: () => void;
+    saveState: () => void;
+    loadState: () => void;
 }
 
 /** 暂停 / 继续、单步与重置控制 */
@@ -20,8 +22,18 @@ export class Controls {
         const resetButton = this.button("重置", "重新装载当前 ROM", () => handlers.reset());
         const importButton = this.button("导入", "导入本地 .c8 ROM", () => handlers.importRom());
         const keymapButton = this.button("键位", "配置物理键盘映射", () => handlers.openKeymap());
+        const saveButton = this.button("存档", "把当前虚拟机状态保存到 localStorage", () => handlers.saveState());
+        const loadButton = this.button("读档", "从 localStorage 恢复虚拟机状态", () => handlers.loadState());
 
-        this.container.append(this.pauseButton, stepButton, resetButton, importButton, keymapButton);
+        this.container.append(
+            this.pauseButton,
+            stepButton,
+            resetButton,
+            importButton,
+            keymapButton,
+            saveButton,
+            loadButton,
+        );
     }
 
     public setPaused(paused: boolean): void {

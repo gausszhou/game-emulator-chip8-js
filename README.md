@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/gausszhou/game-emulator-chip8-js/actions/workflows/ci.yml/badge.svg)](https://github.com/gausszhou/game-emulator-chip8-js/actions/workflows/ci.yml)
 
-用 TypeScript 实现的 CHIP-8 模拟器：Canvas 渲染、物理/屏幕键盘、Web Audio 声音、内置 ROM 切换、速度选择、暂停/单步/重置、键位配置与调试面板。仓库为 pnpm workspace，核心与浏览器宿主分离。
+用 TypeScript 实现的 CHIP-8 模拟器：Canvas 渲染、物理/屏幕键盘、Web Audio 声音、内置 ROM 切换、速度选择、暂停/单步/重置、键位配置、存档/读档与调试面板。仓库为 pnpm workspace，核心与浏览器宿主分离。
 
 线上体验：<https://gausszhou.github.io/game-emulator-chip8-js/>
 

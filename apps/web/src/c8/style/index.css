@@ -84,6 +84,7 @@
 
 .controls {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
 }
 
@@ -163,4 +164,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.save-status {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    min-height: 1em;
+    opacity: 0.8;
 }

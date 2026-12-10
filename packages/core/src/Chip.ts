@@ -1,5 +1,6 @@
 import type { AudioDevice } from "./AudioDevice";
 import { ChipData } from "./ChipData";
+import { CHIP8_STATE_VERSION, type ChipState } from "./ChipState";
 import { DEFAULT_QUIRKS, type Quirks } from "./Quirks";
 import { getLogger } from "loglevel";
 
@@ -559,6 +560,63 @@ export class Chip {
 
 	}
 
+	/** 导出完整状态；数组均为副本，调用方可安全序列化。 */
+	public getState(): ChipState {
+		return {
+			version: CHIP8_STATE_VERSION,
+			memory: Array.from(this.memory),
+			v: Array.from(this.V),
+			i: this.I,
+			pc: this.pc,
+			stack: Array.from(this.stack),
+			sp: this.stackPointer,
+			delayTimer: this.delay_timer,
+			soundTimer: this.sound_timer,
+			display: Array.from(this.display),
+			needRedraw: this.needRedraw,
+		};
+	}
+
+	/**
+	 * 从存档恢复状态。会校验数组长度与数值范围；恢复后强制重绘。
+	 */
+	public loadState(state: ChipState): void {
+		if (!state || state.version !== CHIP8_STATE_VERSION) {
+			throw new RangeError(`Unsupported state version: ${String(state?.version)}`);
+		}
+		assertBytes(state.memory, this.memory.length, "memory");
+		assertBytes(state.v, this.V.length, "v");
+		assertBytes(state.display, this.display.length, "display");
+		assertInt(state.i, 0, 0xFFF, "i");
+		assertInt(state.pc, 0, 0xFFF, "pc");
+		assertInt(state.sp, 0, this.stack.length, "sp");
+		assertInt(state.delayTimer, 0, 0xFF, "delayTimer");
+		assertInt(state.soundTimer, 0, 0xFF, "soundTimer");
+		if (!Array.isArray(state.stack) || state.stack.length !== this.stack.length) {
+			throw new RangeError("Invalid stack length");
+		}
+		for (const value of state.stack) {
+			assertInt(value, 0, 0xFFFF, "stack");
+		}
+
+		if (this.soundActive) {
+			this.audio?.stopSound?.();
+			this.soundActive = false;
+		}
+
+		this.memory.set(state.memory);
+		this.V.set(state.v);
+		this.I = state.i;
+		this.pc = state.pc;
+		this.stack.set(state.stack);
+		this.stackPointer = state.sp;
+		this.delay_timer = state.delayTimer;
+		this.sound_timer = state.soundTimer;
+		this.display.set(state.display);
+		// 无论存档里的标记如何，恢复后都必须让宿主重绘
+		this.needRedraw = true;
+	}
+
 	/**
 	 * 以 60 Hz 为节拍推进延迟定时器与声音定时器。
 	 * 由宿主按固定频率调用，与 `run()` 执行多少条指令无关。
@@ -653,5 +711,20 @@ export class Chip {
 	// 添加一个方法来获取 I 寄存器值（用于调试）
 	public getI(): number {
 		return this.I;
+	}
+}
+
+function assertInt(value: unknown, min: number, max: number, name: string): asserts value is number {
+	if (typeof value !== "number" || !Number.isInteger(value) || value < min || value > max) {
+		throw new RangeError(`Invalid ${name}: ${String(value)}`);
+	}
+}
+
+function assertBytes(value: unknown, length: number, name: string): asserts value is number[] {
+	if (!Array.isArray(value) || value.length !== length) {
+		throw new RangeError(`Invalid ${name} length`);
+	}
+	for (const item of value) {
+		assertInt(item, 0, 0xFF, name);
 	}
 }
