@@ -7,6 +7,7 @@ import { DebugUI } from "./ui/DebugUI";
 import { RomPicker } from "./ui/RomPicker";
 import { SpeedPicker, SPEEDS, type SpeedOption } from "./ui/SpeedPicker";
 import { Controls } from "./ui/Controls";
+import { KeymapPanel } from "./ui/KeymapPanel";
 import { ROMS, type RomOption } from "./roms";
 
 type StoredRom =
@@ -14,6 +15,7 @@ type StoredRom =
     | { kind: "local"; name: string; data: string };
 
 const STORAGE_KEY = "chip8:last-rom";
+const KEYMAP_KEY = "chip8:keymap";
 
 function bytesToBase64(bytes: Uint8Array): string {
     let binary = "";
@@ -40,6 +42,7 @@ export class Emulator {
     private keyboard: Keyboard;
     private romPicker: RomPicker;
     private controls: Controls;
+    private keymapPanel: KeymapPanel;
     private debugUI: DebugUI;
     private isRunning: boolean = false;
     /** 当前已加载的 ROM */
@@ -76,7 +79,7 @@ export class Emulator {
 
         const $keyboard = document.createElement("div");
         $keyboard.classList.add("keyboard-container");
-        this.keyboard = new Keyboard($keyboard);
+        this.keyboard = new Keyboard($keyboard, this.readSavedKeymap() ?? undefined);
         this.keyboard.bindToElement(document.documentElement);
 
         $body.appendChild($screen);
@@ -132,8 +135,15 @@ export class Emulator {
             step: () => this.step(),
             reset: () => this.reset(),
             importRom: () => this.fileInput.click(),
+            openKeymap: () => this.keymapPanel.open(),
         });
         $head.appendChild(this.controls.container);
+
+        this.keymapPanel = new KeymapPanel(this.keyboard.getMapping(), (mapping) => {
+            this.keyboard.setMapping(mapping);
+            this.saveKeymap(mapping);
+        });
+        box.appendChild(this.keymapPanel.container);
 
         this.debugUI = new DebugUI(this.chip8);
         $head.appendChild(this.debugUI.container);
@@ -282,6 +292,29 @@ export class Emulator {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({ kind: "local", name, data } satisfies StoredRom));
         } catch {
             // 忽略存储失败，ROM 仍可正常使用
+        }
+    }
+
+    private readSavedKeymap(): (number | null)[] | null {
+        try {
+            const raw = localStorage.getItem(KEYMAP_KEY);
+            if (!raw) return null;
+            const value: unknown = JSON.parse(raw);
+            if (!Array.isArray(value) || value.length !== 16) return null;
+            if (!value.every((item) => item === null || (Number.isInteger(item) && item >= 0 && item < 256))) {
+                return null;
+            }
+            return value as (number | null)[];
+        } catch {
+            return null;
+        }
+    }
+
+    private saveKeymap(mapping: (number | null)[]): void {
+        try {
+            localStorage.setItem(KEYMAP_KEY, JSON.stringify(mapping));
+        } catch {
+            // 忽略存储失败，映射仍在当前会话生效
         }
     }
 

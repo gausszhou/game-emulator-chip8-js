@@ -3,6 +3,7 @@ export interface ControlHandlers {
     step: () => void;
     reset: () => void;
     importRom: () => void;
+    openKeymap: () => void;
 }
 
 /** 暂停 / 继续、单步与重置控制 */
@@ -18,8 +19,9 @@ export class Controls {
         const stepButton = this.button("单步", "暂停并执行一条指令", () => handlers.step());
         const resetButton = this.button("重置", "重新装载当前 ROM", () => handlers.reset());
         const importButton = this.button("导入", "导入本地 .c8 ROM", () => handlers.importRom());
+        const keymapButton = this.button("键位", "配置物理键盘映射", () => handlers.openKeymap());
 
-        this.container.append(this.pauseButton, stepButton, resetButton, importButton);
+        this.container.append(this.pauseButton, stepButton, resetButton, importButton, keymapButton);
     }
 
     public setPaused(paused: boolean): void {

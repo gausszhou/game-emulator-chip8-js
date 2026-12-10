@@ -98,3 +98,69 @@
     font-size: 12px;
     opacity: 0.8;
 }
+
+.keymap-overlay[hidden] {
+    display: none;
+}
+
+.keymap-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.keymap-panel {
+    width: min(480px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    overflow: auto;
+    padding: 16px;
+    border-radius: 6px;
+    background: #fff;
+    color: #111;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+}
+
+.keymap-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.keymap-header h2 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.keymap-hint {
+    margin: 0 0 12px;
+    opacity: 0.7;
+}
+
+.keymap-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 16px;
+}
+
+.keymap-row {
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.keymap-chip {
+    font-weight: bold;
+}
+
+.keymap-key {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

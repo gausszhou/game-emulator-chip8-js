@@ -10,6 +10,7 @@ CHIP-8 模拟器的浏览器宿主：把核心的显存绘制到 Canvas，把物
 - 顶部速度下拉框：300 / 600 / 1200 / 2400 条指令/秒
 - 暂停 / 继续、单步、重置；单步不推进 60 Hz 定时器
 - 本地 ROM 导入（按钮或拖拽），并记住上次使用的内置/本地 ROM
+- 物理键盘映射配置：点击「键位」逐键修改，写入 `localStorage`
 - 延迟/声音定时器按 60 Hz 推进，与每秒指令数解耦
 - 调试面板：FPS、`V0–VF`、PC，与画面左对齐
 - 声音定时器通过 Web Audio 播放单音
@@ -49,7 +50,8 @@ apps/web/
         │   ├── Keyboard.ts # 物理键盘 + 屏幕键盘
         │   └── Audio.ts    # Web Audio 蜂鸣
         ├── ui/
-        │   ├── Controls.ts    # 暂停 / 单步 / 重置
+        │   ├── Controls.ts    # 暂停 / 单步 / 重置 / 导入 / 键位
+        │   ├── KeymapPanel.ts # 物理键盘映射配置
         │   ├── DebugUI.ts     # FPS / REG / PC
         │   ├── RomPicker.ts   # ROM 下拉框
         │   └── SpeedPicker.ts # 速度下拉框

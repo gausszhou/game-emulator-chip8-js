@@ -11,20 +11,41 @@ logger.setLevel("debug");
  * 7 8 9 E
  * A 0 B F
  */
+/** 默认物理键映射：数组下标为 CHIP-8 键位 0–F，值为 KeyboardEvent.keyCode。 */
+export const DEFAULT_KEYMAP: readonly (number | null)[] = [
+    0x58, // 0 -> X
+    0x31, // 1 -> 1
+    0x32, // 2 -> 2
+    0x33, // 3 -> 3
+    0x51, // 4 -> Q
+    0x57, // 5 -> W
+    0x45, // 6 -> E
+    0x41, // 7 -> A
+    0x53, // 8 -> S
+    0x44, // 9 -> D
+    0x5a, // A -> Z
+    0x43, // B -> C
+    0x34, // C -> 4
+    0x52, // D -> R
+    0x46, // E -> F
+    0x56, // F -> V
+];
+
 export class Keyboard {
     private container: HTMLElement;
     private keyPanel: HTMLDivElement;
     private keyBuffer: number[];
     private keyIdToKey: number[];
+    private chipToKeyCode: (number | null)[] = [];
     private pressedVirtualKey: number | null = null;
 
-    constructor(container: HTMLElement) {
+    constructor(container: HTMLElement, mapping: readonly (number | null)[] = DEFAULT_KEYMAP) {
         this.container = container;
         this.keyPanel = this.createKeyboardPanel();
         this.container.appendChild(this.keyPanel);
         this.keyBuffer = new Array(16).fill(0);
         this.keyIdToKey = new Array(256).fill(-1);
-        this.fillKeyIds();
+        this.setMapping(mapping);
         this.bindPanelPointer();
     }
 
@@ -69,31 +90,27 @@ export class Keyboard {
         })
     }
 
-    private fillKeyIds(): void {
-        // 初始化所有键为 -1
-        for (let i = 0; i < this.keyIdToKey.length; i++) {
-            this.keyIdToKey[i] = -1;
+    /**
+     * 设置物理键映射。mapping 下标为 CHIP-8 键位，值为 keyCode；null 表示未绑定。
+     */
+    public setMapping(mapping: readonly (number | null)[]): void {
+        if (mapping.length !== 16) {
+            throw new RangeError("Keymap must contain 16 entries");
         }
-        // 映射键盘按键到 CHIP-8 键位
-        this.keyIdToKey['1'.charCodeAt(0)] = 1;
-        this.keyIdToKey['2'.charCodeAt(0)] = 2;
-        this.keyIdToKey['3'.charCodeAt(0)] = 3;
-        this.keyIdToKey['4'.charCodeAt(0)] = 0xC;
+        this.keyIdToKey.fill(-1);
+        this.chipToKeyCode = [];
+        mapping.forEach((keyCode, chipKey) => {
+            const code = typeof keyCode === "number" && keyCode >= 0 && keyCode < 256 ? keyCode : null;
+            this.chipToKeyCode[chipKey] = code;
+            if (code !== null) {
+                this.keyIdToKey[code] = chipKey;
+            }
+        });
+    }
 
-        this.keyIdToKey['Q'.charCodeAt(0)] = 4;
-        this.keyIdToKey['W'.charCodeAt(0)] = 5;
-        this.keyIdToKey['E'.charCodeAt(0)] = 6;
-        this.keyIdToKey['R'.charCodeAt(0)] = 0xD;
-
-        this.keyIdToKey['A'.charCodeAt(0)] = 7;
-        this.keyIdToKey['S'.charCodeAt(0)] = 8;
-        this.keyIdToKey['D'.charCodeAt(0)] = 9;
-        this.keyIdToKey['F'.charCodeAt(0)] = 0xE;
-
-        this.keyIdToKey['Z'.charCodeAt(0)] = 0xA;
-        this.keyIdToKey['X'.charCodeAt(0)] = 0;
-        this.keyIdToKey['C'.charCodeAt(0)] = 0xB;
-        this.keyIdToKey['V'.charCodeAt(0)] = 0xF;        
+    /** 返回当前物理键映射的副本。 */
+    public getMapping(): (number | null)[] {
+        return [...this.chipToKeyCode];
     }
 
     /**
