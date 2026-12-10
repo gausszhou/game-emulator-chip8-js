@@ -6,14 +6,14 @@
 
 ### Added
 
-- 迁移为 pnpm workspace：`apps/web` 与 `packages/chip8-core`，公共依赖版本集中在 pnpm catalog 管理。
+- 迁移为 pnpm workspace：`apps/web` 与 `packages/core`，公共依赖版本集中在 pnpm catalog 管理。
 - 核心包新增 `Chip.reset()`；`loadRom()` 会先复位再装载，切换 ROM 时不再残留寄存器、显存与定时器状态。
 - Web 端新增 ROM 下拉选择器，内置 Pong 2、Space Invaders、Tetris 三个 ROM，支持运行中切换。
 - 移植调试面板（FPS / V0–VF / PC）与屏幕键盘鼠标、触摸按住输入。
 - 新增 C8 像素 favicon（SVG + 32px PNG 回退）。
 - 配置 GitHub Actions：push / PR 时执行类型检查、测试与构建；`main` 通过后自动发布到 `gh-pages`。
 - 核心包 16 个 Vitest 用例，覆盖装载、算术与移位、绘图、栈、跳转、内存与声音定时器。
-- 新增 `apps/web`、`packages/chip8-core` 两个子 README。
+- 新增 `apps/web`、`packages/core` 两个子 README。
 
 ### Changed
 
@@ -21,6 +21,7 @@
 - 构建输出与 `.env` 加载沿用仓库根目录约定，继续支持 `VITE_BASE_URL`、`VITE_BUILD_DIR`。
 - 开发服务器默认端口改为 `9828`。
 - 包作用域由 `@gaussemu/*` 重命名为 `@game-emulator/*`。
+- 核心包目录由 `packages/chip8-core` 改为 `packages/core`，包名保持不变。
 - `8XY6` / `8XYE` 保持原版 CHIP-8 语义：只操作 `VX`，不把 `VY` 移入。
 - 根 README 精简，架构与 API 细节下沉到子包 README 与 [WIKI.md](./WIKI.md)。
 

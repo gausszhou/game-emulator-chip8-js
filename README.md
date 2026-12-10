@@ -8,11 +8,11 @@
 
 ## 结构
 
-`apps/web` 是浏览器宿主，`packages/chip8-core` 是与 DOM 无关的 CPU 核心，另有归档与部署脚本（`scripts/`、`shells/`）。
+`apps/web` 是浏览器宿主，`packages/core` 是与 DOM 无关的 CPU 核心，另有归档与部署脚本（`scripts/`、`shells/`）。
 
 | 包 | 说明 |
 | --- | --- |
-| [`@game-emulator/chip8-core`](./packages/chip8-core/README.md) | CPU、指令解释、显存、字体；无 DOM 依赖，ROM 由宿主注入 |
+| [`@game-emulator/chip8-core`](./packages/core/README.md) | CPU、指令解释、显存、字体；无 DOM 依赖，ROM 由宿主注入 |
 | [`@game-emulator/chip8-web`](./apps/web/README.md) | 执行循环、Canvas、键盘、音频、ROM 选择与调试面板 |
 
 依赖方向 `chip8-web → chip8-core`；核心包直接导出 TypeScript 源码，无构建步骤。
@@ -45,7 +45,7 @@ push 到 `main` 后，GitHub Actions 执行类型检查、测试与构建，通�
 
 CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解释型编程语言与虚拟机，由 RCA 工程师 Joseph Weisbecker 为 COSMAC VIP 等早期 8 位微机（如 Telmac 1800）开发，主要用于更轻松地编写小游戏和程序。它拥有 4 KB 内存、16 个 8 位通用寄存器、64×32 单色显示、16 键小键盘和 35 条双字节指令，如今常被当作学习编写模拟器的经典入门项目。
 
-核心 API 与指令语义见 [chip8-core/README.md](./packages/chip8-core/README.md)，更完整的资料见 [WIKI.md](./WIKI.md)。
+核心 API 与指令语义见 [core/README.md](./packages/core/README.md)，更完整的资料见 [WIKI.md](./WIKI.md)。
 
 ## 路线图与变更
 

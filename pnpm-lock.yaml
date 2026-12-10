@@ -40,7 +40,7 @@ importers:
     dependencies:
       '@game-emulator/chip8-core':
         specifier: workspace:*
-        version: link:../../packages/chip8-core
+        version: link:../../packages/core
       loglevel:
         specifier: 'catalog:'
         version: 1.9.2
@@ -58,7 +58,7 @@ importers:
         specifier: 'catalog:'
         version: 7.3.8(@types/node@24.19.4)
 
-  packages/chip8-core:
+  packages/core:
     dependencies:
       loglevel:
         specifier: 'catalog:'

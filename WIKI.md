@@ -1,7 +1,7 @@
 # CHIP-8
 
 > 历史与社区部分整理自维基百科；运行模型、指令表与实现语义结合本仓库代码整理。
-> 术语以 [CONTEXT.md](./CONTEXT.md) 为准，核心 API 见 [chip8-core/README.md](./packages/chip8-core/README.md)。
+> 术语以 [CONTEXT.md](./CONTEXT.md) 为准，核心 API 见 [core/README.md](./packages/core/README.md)。
 
 CHIP-8 是一种解释型编程语言与虚拟机，由 RCA 工程师 Joseph Weisbecker 在 1802 微处理器上开发，最初用于 COSMAC VIP 和 Telmac 1800 等 20 世纪 70 年代中后期的 8 位微型计算机。它的设计目标是易于编程，并且比 BASIC 等语言占用更少内存；今天它常被当作学习编写模拟器的经典入门项目。
 
@@ -145,7 +145,7 @@ A 0 B F
 
 ## 本项目结构
 
-- [核心 `@game-emulator/chip8-core`](./packages/chip8-core/README.md)：纯状态机，不依赖 DOM / 网络，ROM 以 `Uint8Array` 注入。
+- [核心 `@game-emulator/chip8-core`](./packages/core/README.md)：纯状态机，不依赖 DOM / 网络，ROM 以 `Uint8Array` 注入。
 - [浏览器宿主 `@game-emulator/chip8-web`](./apps/web/README.md)：执行循环、Canvas、键盘、Web Audio、ROM 选择与调试面板。
 - 边界决策见 [ADR 0001](./docs/adr/0001-core-host-boundary.md)。
 
