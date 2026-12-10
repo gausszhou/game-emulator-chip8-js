@@ -133,7 +133,7 @@ A 0 B F
 | 栈溢出 / 下溢 | 抛出错误 |
 | 非法操作码 | 抛出错误 |
 
-这些选择记录在 [ADR 0002](./docs/adr/0002-standard-chip8-semantics.md)。如果未来加入 quirk 配置，默认值仍保持上表。
+这些选择记录在 [ADR 0002](./docs/adr/0002-standard-chip8-semantics.md)。表中行为可通过 `new Chip({...})` 或 `setQuirks()` 显式覆盖（`vfReset`、`shiftUsesVY`、`memoryIncrement`、`jumpUsesVX`、`clipSprites`），默认值保持上表。
 
 ## 扩展与变体
 

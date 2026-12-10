@@ -9,6 +9,7 @@
 - 迁移为 pnpm workspace：`apps/web` 与 `packages/core`，公共依赖版本集中在 pnpm catalog 管理。
 - 核心包新增 `Chip.reset()`；`loadRom()` 会先复位再装载，切换 ROM 时不再残留寄存器、显存与定时器状态。
 - 核心包新增 `Chip.tickTimers()`，由宿主按 60 Hz 推进延迟/声音定时器。
+- 核心包新增 `Quirks` 配置（VF reset、移位参数、内存自增、BNNN 基址、精灵裁剪），默认保持原版语义。
 - Web 端新增速度下拉框（300 / 600 / 1200 / 2400 条指令/秒）。
 - Web 端新增 ROM 下拉选择器，内置 Pong 2、Space Invaders、Tetris 三个 ROM，支持运行中切换。
 - 移植调试面板（FPS / V0–VF / PC）与屏幕键盘鼠标、触摸按住输入。

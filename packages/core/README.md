@@ -43,16 +43,34 @@ if (chip.isNeedRedraw()) {
 
 | 成员 | 说明 |
 | --- | --- |
-| `new Chip()` | 初始化 4 KB 内存，在 `0x50` 写入字体集，`PC = 0x200` |
+| `new Chip(quirks?)` | 初始化 4 KB 内存，在 `0x50` 写入字体集，`PC = 0x200`；可传入 `Partial<Quirks>` |
 | `reset()` | 清空内存、寄存器、栈、定时器、键盘与显存，重载字体集并复位 PC；若正在发声会调用 `stopSound()` |
 | `loadRom(rom: Uint8Array)` | 校验大小（最大 3584 字节）后执行 `reset()`，把 ROM 写入 `0x200`；超长抛 `RangeError` |
 | `run()` | 取指、解码并执行 **一条** 指令；PC 越界时抛 `Error` |
 | `tickTimers()` | 以 60 Hz 为节拍推进延迟/声音定时器；由宿主按固定频率调用，与 `run()` 次数无关 |
 | `getFrameBuffer()` | 返回内部 2048 字节显存（64×32，行优先） |
 | `isNeedRedraw()` / `removeDrawFlag()` | 查询/清除重绘标志 |
+| `setQuirks(quirks)` / `getQuirks()` | 增量更新 / 读取 quirk 配置 |
 | `linkAudio(audio: AudioDevice)` | 注入声音设备 |
 | `setKeyBuffer(keys: number[])` / `setKey(key, pressed)` | 设置 16 键状态（0/1） |
 | `getPC()` / `getRegisters()` / `getI()` | 调试读取 PC、`V0–VF`、`I` |
+
+## Quirk 配置
+
+不同 CHIP-8 解释器在边界行为上存在差异。默认全部关闭，保持原版语义：
+
+| 选项 | 开启后的行为 |
+| --- | --- |
+| `vfReset` | `8XY1/2/3` 执行后把 `VF` 置 0（CHIP-48） |
+| `shiftUsesVY` | `8XY6/8XYE` 从 `VY` 取值并写回 `VX` |
+| `memoryIncrement` | `FX55/FX65` 结束后 `I += X + 1` |
+| `jumpUsesVX` | `BNNN` 使用 `BXNN` 中的 `VX` 作为基址 |
+| `clipSprites` | `DXYN` 越界时裁剪而不是环绕 |
+
+```ts
+const chip = new Chip({ shiftUsesVY: true });
+chip.setQuirks({ clipSprites: true });
+```
 
 ## 声音设备
 

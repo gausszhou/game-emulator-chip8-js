@@ -1,5 +1,6 @@
 import type { AudioDevice } from "./AudioDevice";
 import { ChipData } from "./ChipData";
+import { DEFAULT_QUIRKS, type Quirks } from "./Quirks";
 import { getLogger } from "loglevel";
 
 const logger = getLogger("Chip");
@@ -34,7 +35,10 @@ export class Chip {
 	private audio: AudioDevice | null = null;
 	private soundActive = false;
 
-	constructor() {
+	private quirks: Quirks;
+
+	constructor(quirks: Partial<Quirks> = {}) {
+		this.quirks = { ...DEFAULT_QUIRKS, ...quirks };
 		this.reset();
 	}
 
@@ -215,6 +219,7 @@ export class Chip {
 						if (this.V[y] === undefined) throw new Error("V[y] is undefined");
 						if (this.V[x] === undefined || this.V[y] === undefined) throw new Error("V[x] or V[y] is undefined");
 						this.V[x] = this.V[x] | this.V[y];
+						if (this.quirks.vfReset) this.V[0xF] = 0;
 						this.pc += 2;
 						logger.info("8XY1 Set V[" + x + "] to V[" + x + "] | V[" + y + "]= " + this.V[x]);
 						break;
@@ -226,6 +231,7 @@ export class Chip {
 						if (this.V[y] === undefined) throw new Error("V[y] is undefined");
 						if (this.V[x] === undefined || this.V[y] === undefined) throw new Error("V[x] or V[y] is undefined");
 						this.V[x] = this.V[x] & this.V[y];
+						if (this.quirks.vfReset) this.V[0xF] = 0;
 						this.pc += 2;
 						logger.info("8XY2 Set V[" + x + "] to V[" + x + "] & V[" + y + "]= " + this.V[x]);
 						break;
@@ -237,6 +243,7 @@ export class Chip {
 						if (this.V[y] === undefined) throw new Error("V[y] is undefined");
 						if (this.V[x] === undefined || this.V[y] === undefined) throw new Error("V[x] or V[y] is undefined");
 						this.V[x] = this.V[x] ^ this.V[y];
+						if (this.quirks.vfReset) this.V[0xF] = 0;
 						this.pc += 2;
 						logger.info("8XY3 Set V[" + x + "] to V[" + x + "] ^ V[" + y + "]= " + this.V[x]);
 						break;
@@ -280,9 +287,11 @@ export class Chip {
 					// 8XY6 将 VX 向右移动 1
 					case 0x0006: {
 						const x = (opcode & 0x0F00) >> 8;
-						if (this.V[x] === undefined) throw new Error("V[x] is undefined");
-						this.V[0xF] = this.V[x] & 0x1;
-						this.V[x] = this.V[x] >> 1;
+						const y = (opcode & 0x00F0) >> 4;
+						const source = this.quirks.shiftUsesVY ? this.V[y] : this.V[x];
+						if (source === undefined) throw new Error("shift source is undefined");
+						this.V[0xF] = source & 0x1;
+						this.V[x] = source >> 1;
 						this.pc += 2;
 						logger.info("8XY6 Shifts V[" + x + "] to the right by 1");
 						break;
@@ -306,8 +315,9 @@ export class Chip {
 					// 8XYE 将 VX 向左移动 1，VF 记录移位前的最高位
 					case 0x000E: {
 						const x = (opcode & 0x0F00) >> 8;
-						const value = this.V[x];
-						if (value === undefined) throw new Error("V[x] is undefined");
+						const y = (opcode & 0x00F0) >> 4;
+						const value = this.quirks.shiftUsesVY ? this.V[y] : this.V[x];
+						if (value === undefined) throw new Error("shift source is undefined");
 						this.V[0xF] = (value & 0x80) >> 7;
 						this.V[x] = (value << 1) & 0xFF;
 						this.pc += 2;
@@ -351,11 +361,13 @@ export class Chip {
 			}
 			// BNNN 跳转到地址 NNN 加 V0
 			case 0xB000: {
+				const x = (opcode & 0x0F00) >> 8;
 				const nnn = (opcode & 0x0FFF);
-				if (this.V[0] === undefined) {
-					throw new Error("V[0] is undefined");
+				const base = this.quirks.jumpUsesVX ? this.V[x] : this.V[0];
+				if (base === undefined) {
+					throw new Error("jump base is undefined");
 				}
-				this.pc = (this.V[0] + nnn) & 0xFFF;
+				this.pc = (base + nnn) & 0xFFF;
 				logger.info("BNNN Jumps to the address NNN plus V[0] = " + this.pc.toString(16).toUpperCase());
 				break;
 			}
@@ -386,8 +398,12 @@ export class Chip {
 							if (vxd === undefined) throw new Error("vxd is undefined");
 							let totalX = (vxd ?? 0) + _x;
 							let totalY = (vyd ?? 0) + _y;
-							totalX = totalX % 64;
-							totalY = totalY % 32;
+							if (this.quirks.clipSprites) {
+								if (totalX >= 64 || totalY >= 32) continue;
+							} else {
+								totalX %= 64;
+								totalY %= 32;
+							}
 							const index = totalY * 64 + totalX;
 							if (this.display[index] === 1) {
 								this.V[0xF] = 1;
@@ -512,6 +528,7 @@ export class Chip {
 						for (let i = 0; i <= x; i++) {
 							this.memory[this.I + i] = this.V[i]!;
 						}
+						if (this.quirks.memoryIncrement) this.I += x + 1;
 						this.pc += 2;
 						logger.info("FX55 Stores from V0 to VX (including VX) in memory, starting at address I.");
 						break;
@@ -522,6 +539,7 @@ export class Chip {
 						for (let i = 0; i <= x; i++) {
 							this.V[i] = this.memory[this.I + i]!;
 						}
+						if (this.quirks.memoryIncrement) this.I += x + 1;
 						this.pc += 2;
 						logger.info("FX65 Fills from V[0] to V[" + x + "] with values from memory[0x" + (this.I & 0xFFF).toString(16).toUpperCase() + "]");
 						break;
@@ -566,6 +584,16 @@ export class Chip {
 		if (this.delay_timer > 0) {
 			this.delay_timer--;
 		}
+	}
+
+	/** 合并更新 quirk 配置（只覆盖传入的字段）。 */
+	public setQuirks(quirks: Partial<Quirks>): void {
+		this.quirks = { ...this.quirks, ...quirks };
+	}
+
+	/** 读取当前 quirk 配置的副本。 */
+	public getQuirks(): Readonly<Quirks> {
+		return { ...this.quirks };
 	}
 
 	public getFrameBuffer(): Uint8Array {
