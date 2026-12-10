@@ -49,12 +49,25 @@ if (chip.isNeedRedraw()) {
 | `run()` | 取指、解码并执行 **一条** 指令；PC 越界时抛 `Error` |
 | `tickTimers()` | 以 60 Hz 为节拍推进延迟/声音定时器；由宿主按固定频率调用，与 `run()` 次数无关 |
 | `getFrameBuffer()` | 返回内部 2048 字节显存（64×32，行优先） |
+| `getMemory()` | 返回 4096 字节内存副本，供反汇编/调试读取 |
 | `isNeedRedraw()` / `removeDrawFlag()` | 查询/清除重绘标志 |
 | `setQuirks(quirks)` / `getQuirks()` | 增量更新 / 读取 quirk 配置 |
 | `getState()` / `loadState(state)` | 导出 / 恢复完整虚拟机状态（见下文） |
 | `linkAudio(audio: AudioDevice)` | 注入声音设备 |
 | `setKeyBuffer(keys: number[])` / `setKey(key, pressed)` | 设置 16 键状态（0/1） |
 | `getPC()` / `getRegisters()` / `getI()` | 调试读取 PC、`V0–VF`、`I` |
+| `disassemble(opcode)` | 把 16 位指令格式化为可读文本 |
+
+## 反汇编
+
+`disassemble(opcode)` 覆盖标准 CHIP-8 的 35 条指令，未知操作码输出为 `DW 0xXXXX`，可直接用于调试面板：
+
+```ts
+const memory = chip.getMemory();
+const pc = chip.getPC();
+const opcode = (memory[pc]! << 8) | memory[pc + 1]!;
+console.log(disassemble(opcode)); // 例如 "JP 0x200"
+```
 
 ## 状态存档
 
@@ -113,6 +126,7 @@ src/
 ├── Chip.ts         # CPU、指令解释、显存、定时器
 ├── ChipData.ts     # 0x50 处的 0–F 字体集
 ├── ChipState.ts    # 可序列化状态与版本号
+├── Disassembler.ts # 16 位指令的反汇编格式化
 ├── AudioDevice.ts  # 声音设备接口
 └── index.ts        # 公开导出
 ```
@@ -130,6 +144,7 @@ pnpm --filter @game-emulator/chip8-core test:watch
 - [chip.test.ts](./test/chip.test.ts)：装载/复位、算术/移位、绘图与碰撞、栈异常、定时器等行为；
 - [opcodes.test.ts](./test/opcodes.test.ts)：35 条标准指令逐条覆盖；
 - [roms.test.ts](./test/roms.test.ts)：三个内置 ROM 运行 5000 条指令后的显存快照；
-- [state.test.ts](./test/state.test.ts)：状态导出/恢复与非法存档校验。
+- [state.test.ts](./test/state.test.ts)：状态导出/恢复与非法存档校验；
+- [disassembler.test.ts](./test/disassembler.test.ts)：反汇编格式与未知操作码回退。
 
-当前共 65 个用例。
+当前共 70 个用例。

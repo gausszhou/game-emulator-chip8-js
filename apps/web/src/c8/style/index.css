@@ -172,3 +172,46 @@
     min-height: 1em;
     opacity: 0.8;
 }
+
+.disasm-container {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+}
+
+.disasm-header {
+    margin-bottom: 2px;
+    opacity: 0.7;
+}
+
+.disasm-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 20px;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 2px;
+}
+
+.disasm-row.current {
+    background: #e8e8e8;
+}
+
+.disasm-address {
+    opacity: 0.7;
+}
+
+.disasm-text {
+    white-space: nowrap;
+}
+
+.disasm-breakpoint {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #111;
+    cursor: pointer;
+    font: inherit;
+}
+
+.disasm-breakpoint.active {
+    color: #b00020;
+}

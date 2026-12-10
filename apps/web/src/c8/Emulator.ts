@@ -8,6 +8,7 @@ import { RomPicker } from "./ui/RomPicker";
 import { SpeedPicker, SPEEDS, type SpeedOption } from "./ui/SpeedPicker";
 import { Controls } from "./ui/Controls";
 import { KeymapPanel } from "./ui/KeymapPanel";
+import { DisassemblyPanel } from "./ui/DisassemblyPanel";
 import { ROMS, type RomOption } from "./roms";
 
 type StoredRom =
@@ -44,7 +45,12 @@ export class Emulator {
     private romPicker: RomPicker;
     private controls: Controls;
     private keymapPanel: KeymapPanel;
+    private disasmPanel: DisassemblyPanel;
     private debugUI: DebugUI;
+    /** 用户设置的断点地址 */
+    private readonly breakpoints = new Set<number>();
+    /** 从断点继续时，允许先执行当前地址的一条指令，避免立刻再次命中 */
+    private skipBreakpointOnce: number | null = null;
     private isRunning: boolean = false;
     /** 当前已加载的 ROM */
     private currentRom: RomOption = ROMS[0];
@@ -157,6 +163,9 @@ export class Emulator {
 
         this.debugUI = new DebugUI(this.chip8);
         $head.appendChild(this.debugUI.container);
+
+        this.disasmPanel = new DisassemblyPanel(this.chip8, this.breakpoints);
+        $head.appendChild(this.disasmPanel.container);
     }
 
     public async run(): Promise<void> {
@@ -230,6 +239,8 @@ export class Emulator {
         this.chip8.loadRom(bytes);
         this.romBytes = bytes;
         this.localName = localName;
+        this.breakpoints.clear();
+        this.skipBreakpointOnce = null;
 
         this.keyboard.clearKeyBuffer();
         this.screen.render(this.chip8.getFrameBuffer());
@@ -237,6 +248,7 @@ export class Emulator {
         this.debugUI.reset();
         this.lastTimerAt = performance.now();
         this.updateSourceLabel();
+        this.disasmPanel.update();
     }
 
     private updateSourceLabel(): void {
@@ -370,7 +382,12 @@ export class Emulator {
         this.controls.setPaused(this.paused);
         if (!this.paused) {
             this.lastTimerAt = performance.now();
+            const pc = this.chip8.getPC();
+            this.skipBreakpointOnce = this.breakpoints.has(pc) ? pc : null;
+        } else {
+            this.skipBreakpointOnce = null;
         }
+        this.disasmPanel.update();
     }
 
     /** 暂停并执行一条指令；单步不推进 60 Hz 定时器 */
@@ -380,6 +397,7 @@ export class Emulator {
             this.controls.setPaused(true);
         }
 
+        this.skipBreakpointOnce = null;
         this.chip8.setKeyBuffer(this.keyboard.getKeyBuffer());
         this.chip8.run();
         if (this.chip8.isNeedRedraw()) {
@@ -387,6 +405,7 @@ export class Emulator {
             this.chip8.removeDrawFlag();
         }
         this.debugUI.update();
+        this.disasmPanel.update();
     }
 
     /** 用缓存的 ROM 字节重新装载当前 ROM，不重新发起网络请求 */
@@ -401,7 +420,9 @@ export class Emulator {
         this.chip8.removeDrawFlag();
         this.debugUI.reset();
         this.lastTimerAt = performance.now();
+        this.skipBreakpointOnce = null;
         this.updateSourceLabel();
+        this.disasmPanel.update();
     }
 
     /** 保存当前虚拟机状态到 localStorage（单槽位）。 */
@@ -435,6 +456,8 @@ export class Emulator {
             this.chip8.removeDrawFlag();
             this.debugUI.reset();
             this.lastTimerAt = performance.now();
+            this.skipBreakpointOnce = null;
+            this.disasmPanel.update();
             this.setStatus(`已读档：${saved.rom ?? "未知 ROM"}`);
         } catch (error) {
             console.error("Failed to load state", error);
@@ -467,6 +490,16 @@ export class Emulator {
         }
 
         for (let i = 0; i < this.cyclesPerFrame; i++) {
+            const pc = this.chip8.getPC();
+            if (this.skipBreakpointOnce === pc) {
+                this.skipBreakpointOnce = null;
+            } else if (this.breakpoints.has(pc)) {
+                this.paused = true;
+                this.controls.setPaused(true);
+                this.setStatus(`命中断点：0x${pc.toString(16).toUpperCase().padStart(3, "0")}`);
+                this.debugUI.update();
+                break;
+            }
             this.chip8.run();
         }
 
@@ -475,6 +508,7 @@ export class Emulator {
             this.chip8.removeDrawFlag();
             this.debugUI.update();
         }
+        this.disasmPanel.update();
     }
 
     private sleep(ms: number): Promise<void> {

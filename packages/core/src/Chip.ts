@@ -658,6 +658,11 @@ export class Chip {
 		return this.display;
 	}
 
+	/** 返回内存副本，供调试/反汇编使用。 */
+	public getMemory(): Uint8Array {
+		return this.memory.slice();
+	}
+
 	public isNeedRedraw(): boolean {
 		return this.needRedraw;
 	}
