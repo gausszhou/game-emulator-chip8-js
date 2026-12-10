@@ -1,6 +1,6 @@
 import "./style/index.css";
 import { Chip, type ChipState } from "@game-emulator/chip8-core";
-import { Audio } from "./device/Audio";
+import { Audio, DEFAULT_AUDIO_SETTINGS, type AudioSettings } from "./device/Audio";
 import { Screen } from "./device/Screen";
 import { Keyboard } from "./device/Keyboard";
 import { DebugUI } from "./ui/DebugUI";
@@ -9,6 +9,7 @@ import { SpeedPicker, SPEEDS, type SpeedOption } from "./ui/SpeedPicker";
 import { Controls } from "./ui/Controls";
 import { KeymapPanel } from "./ui/KeymapPanel";
 import { DisassemblyPanel } from "./ui/DisassemblyPanel";
+import { AudioControls } from "./ui/AudioControls";
 import { ROMS, type RomOption } from "./roms";
 
 type StoredRom =
@@ -18,6 +19,7 @@ type StoredRom =
 const STORAGE_KEY = "chip8:last-rom";
 const KEYMAP_KEY = "chip8:keymap";
 const SAVESTATE_KEY = "chip8:savestate";
+const AUDIO_KEY = "chip8:audio";
 
 function bytesToBase64(bytes: Uint8Array): string {
     let binary = "";
@@ -40,6 +42,7 @@ export class Emulator {
     private container: HTMLElement;
     private chip8: Chip;
     private audio: Audio;
+    private audioSettings: AudioSettings;
     private screen: Screen;
     private keyboard: Keyboard;
     private romPicker: RomPicker;
@@ -76,6 +79,8 @@ export class Emulator {
 
     constructor(container: HTMLElement) {
         this.audio = new Audio();
+        this.audioSettings = this.readAudioSettings();
+        this.audio.setSettings(this.audioSettings);
         this.currentRom = this.readUrlRom() ?? this.readSavedBuiltin() ?? ROMS[0];
 
         const $head = document.createElement("div");
@@ -153,6 +158,14 @@ export class Emulator {
             loadState: () => this.loadState(),
         });
         $head.appendChild(this.controls.container);
+
+        const audioControls = new AudioControls(this.audioSettings, (settings) => {
+            this.audioSettings = settings;
+            this.audio.setSettings(settings);
+            this.saveAudioSettings(settings);
+        });
+        $head.appendChild(audioControls.container);
+
         $head.appendChild(this.statusLabel);
 
         this.keymapPanel = new KeymapPanel(this.keyboard.getMapping(), (mapping) => {
@@ -369,6 +382,29 @@ export class Emulator {
             localStorage.setItem(KEYMAP_KEY, JSON.stringify(mapping));
         } catch {
             // 忽略存储失败，映射仍在当前会话生效
+        }
+    }
+
+    private readAudioSettings(): AudioSettings {
+        try {
+            const raw = localStorage.getItem(AUDIO_KEY);
+            if (!raw) return { ...DEFAULT_AUDIO_SETTINGS };
+            const value = JSON.parse(raw) as Partial<AudioSettings>;
+            const volume = typeof value.volume === "number" ? Math.min(1, Math.max(0, value.volume)) : DEFAULT_AUDIO_SETTINGS.volume;
+            const waveform = value.waveform === "sine" || value.waveform === "triangle" || value.waveform === "sawtooth"
+                ? value.waveform
+                : "square";
+            return { volume, muted: Boolean(value.muted), waveform };
+        } catch {
+            return { ...DEFAULT_AUDIO_SETTINGS };
+        }
+    }
+
+    private saveAudioSettings(settings: AudioSettings): void {
+        try {
+            localStorage.setItem(AUDIO_KEY, JSON.stringify(settings));
+        } catch {
+            // 忽略存储失败，设置仍在当前会话生效
         }
     }
 

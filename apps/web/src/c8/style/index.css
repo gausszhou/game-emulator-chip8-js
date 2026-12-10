@@ -215,3 +215,26 @@
 .disasm-breakpoint.active {
     color: #b00020;
 }
+
+.audio-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.audio-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.audio-controls input[type="range"] {
+    width: 72px;
+}
+
+.audio-waveform {
+    font: inherit;
+    padding: 1px 2px;
+}

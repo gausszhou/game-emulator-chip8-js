@@ -180,7 +180,7 @@ pnpm typecheck
 
 **按键无反应**：确认页面已获得焦点，物理键盘只映射 `1234/QWER/ASDF/ZXCV` 四行；也可以直接按住屏幕键盘。`FX0A` 会一直等待，直到有键按下。
 
-**没有声音**：浏览器通常要求先有一次用户交互；声音由 `AudioDevice` 注入，Web Audio 默认 800 Hz、200 ms。
+**没有声音**：浏览器通常要求先有一次用户交互；声音由 `AudioDevice` 注入，Web Audio 默认 800 Hz 方波并持续到 sound timer 归零，可在界面调整音量、静音与音色。
 
 **支持 SCHIP / XO-CHIP 吗**：暂不支持，见「扩展与变体」。
 

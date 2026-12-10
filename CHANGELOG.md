@@ -10,6 +10,7 @@
 - ROM 深链接：支持 `?rom=pong2|invaders|tetris`，切换内置 ROM 时同步地址栏；本地 ROM 会移除参数。
 - 核心包新增 `getState()` / `loadState()` 与 `ChipState`；Web 端新增单槽位存档/读档。
 - 核心包新增 `disassemble()` 与 `getMemory()`；Web 端新增反汇编视图和断点，命中后自动暂停。
+- Web 端新增音量、静音与波形选择，声音持续到 sound timer 归零，设置写入 `localStorage`。
 
 ## [0.0.3] - 2026-12-10
 

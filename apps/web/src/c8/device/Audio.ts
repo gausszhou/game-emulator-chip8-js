@@ -1,72 +1,111 @@
-// Audio.ts
+export type Waveform = "square" | "sine" | "triangle" | "sawtooth";
+
+export interface AudioSettings {
+    volume: number;
+    muted: boolean;
+    waveform: Waveform;
+}
+
+export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+    volume: 0.3,
+    muted: false,
+    waveform: "square",
+};
+
+/** 基于 Web Audio 的方波/单音蜂鸣器。 */
 export class Audio {
-  private audioContext: AudioContext | null = null;
-  private oscillator: OscillatorNode | null = null;
+    private audioContext: AudioContext | null = null;
+    private oscillator: OscillatorNode | null = null;
+    private gainNode: GainNode | null = null;
+    private settings: AudioSettings = { ...DEFAULT_AUDIO_SETTINGS };
 
-  constructor() {
-    // 初始化音频上下文
-    if (typeof window !== 'undefined') {
-      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-    }
-  }
-
-  /**
-   * 播放蜂鸣声
-   * @param frequency 频率（Hz），默认 800
-   * @param duration 持续时间（毫秒），默认 200
-   */
-  public playSound(frequency: number = 800, duration: number = 200): void {
-    if (!this.audioContext) {
-      console.warn('AudioContext is not available');
-      return;
+    constructor() {
+        if (typeof window !== "undefined") {
+            const AudioContextClass = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+            if (AudioContextClass) {
+                this.audioContext = new AudioContextClass();
+            }
+        }
     }
 
-    try {
-      // 创建振荡器
-      this.oscillator = this.audioContext.createOscillator();
-      const gainNode = this.audioContext.createGain();
+    public setSettings(settings: Partial<AudioSettings>): void {
+        this.settings = { ...this.settings, ...settings };
+        this.settings.volume = Math.min(1, Math.max(0, this.settings.volume));
+        this.applyGain();
+        if (this.oscillator) {
+            this.oscillator.type = this.settings.waveform;
+        }
+    }
 
-      // 配置振荡器
-      this.oscillator.type = 'sine'; // 正弦波，类似蜂鸣声
-      this.oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+    public getSettings(): AudioSettings {
+        return { ...this.settings };
+    }
 
-      // 配置增益（音量控制）
-      gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration / 1000);
+    /**
+     * 开始持续蜂鸣；重复调用不会叠加振荡器。
+     * 声音的停止由 CHIP-8 的 sound timer 驱动，调用 stopSound()。
+     */
+    public playSound(frequency: number = 800): void {
+        if (!this.audioContext || this.oscillator) {
+            return;
+        }
 
-      // 连接节点
-      this.oscillator.connect(gainNode);
-      gainNode.connect(this.audioContext.destination);
+        try {
+            if (this.audioContext.state === "suspended") {
+                void this.audioContext.resume();
+            }
 
-      // 播放声音
-      this.oscillator.start();
-      this.oscillator.stop(this.audioContext.currentTime + duration / 1000);
+            const oscillator = this.audioContext.createOscillator();
+            const gainNode = this.audioContext.createGain();
 
-      // 清理振荡器
-      this.oscillator.onended = () => {
+            oscillator.type = this.settings.waveform;
+            oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+            gainNode.gain.setValueAtTime(this.currentGain(), this.audioContext.currentTime);
+
+            oscillator.connect(gainNode);
+            gainNode.connect(this.audioContext.destination);
+            oscillator.start();
+
+            oscillator.onended = () => {
+                if (this.oscillator === oscillator) {
+                    this.oscillator = null;
+                    this.gainNode = null;
+                }
+            };
+
+            this.oscillator = oscillator;
+            this.gainNode = gainNode;
+        } catch (error) {
+            console.error("Error playing sound:", error);
+        }
+    }
+
+    public stopSound(): void {
+        if (!this.oscillator) return;
+        try {
+            this.oscillator.stop();
+        } catch {
+            // 已经停止时忽略
+        }
+        this.oscillator.disconnect();
+        this.gainNode?.disconnect();
         this.oscillator = null;
-      };
-    } catch (error) {
-      console.error('Error playing sound:', error);
+        this.gainNode = null;
     }
-  }
 
-  /**
-   * 停止当前播放的声音
-   */
-  public stopSound(): void {
-    if (this.oscillator) {
-      this.oscillator.stop();
-      this.oscillator = null;
+    public close(): void {
+        this.stopSound();
+        if (this.audioContext && this.audioContext.state !== "closed") {
+            void this.audioContext.close();
+        }
     }
-  }
 
-  /**
-   * 关闭音频上下文以释放资源
-   */
-  public close(): void {
-    if (this.audioContext && this.audioContext.state !== 'closed') {
-      this.audioContext.close();
+    private currentGain(): number {
+        return this.settings.muted ? 0 : this.settings.volume;
     }
-  }
+
+    private applyGain(): void {
+        if (!this.audioContext || !this.gainNode) return;
+        this.gainNode.gain.setTargetAtTime(this.currentGain(), this.audioContext.currentTime, 0.01);
+    }
 }
