@@ -12,7 +12,8 @@ export class Screen {
         // 创建画布
         this.canvas = document.createElement("canvas");
         this.canvas.width = this.width * this.pixelSize;
-        this.canvas.height = this.height * this.pixelSize;    
+        this.canvas.height = this.height * this.pixelSize;
+        this.canvas.classList.add("screen-canvas");
         // 组装界面
         this.container.appendChild(this.canvas);
 

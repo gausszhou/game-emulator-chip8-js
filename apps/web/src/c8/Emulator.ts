@@ -40,6 +40,7 @@ function base64ToBytes(data: string): Uint8Array {
 
 export class Emulator {
     private container: HTMLElement;
+    private root: HTMLElement;
     private chip8: Chip;
     private audio: Audio;
     private audioSettings: AudioSettings;
@@ -105,6 +106,7 @@ export class Emulator {
         box.appendChild($head);
         box.appendChild($body);
         this.container = container;
+        this.root = box;
         this.container.appendChild(box);
 
         this.sourceLabel = document.createElement("div");
@@ -156,6 +158,7 @@ export class Emulator {
             openKeymap: () => this.keymapPanel.open(),
             saveState: () => this.saveState(),
             loadState: () => this.loadState(),
+            toggleFullscreen: () => this.toggleFullscreen(),
         });
         $head.appendChild(this.controls.container);
 
@@ -179,6 +182,23 @@ export class Emulator {
 
         this.disasmPanel = new DisassemblyPanel(this.chip8, this.breakpoints);
         $head.appendChild(this.disasmPanel.container);
+
+        const fullscreenExit = document.createElement("button");
+        fullscreenExit.type = "button";
+        fullscreenExit.classList.add("fullscreen-exit");
+        fullscreenExit.textContent = "退出全屏";
+        fullscreenExit.addEventListener("click", () => {
+            void this.toggleFullscreen();
+        });
+        box.appendChild(fullscreenExit);
+
+        document.addEventListener("fullscreenchange", () => {
+            const active = document.fullscreenElement === this.root;
+            this.controls.setFullscreen(active);
+            if (active) {
+                this.root.scrollTop = 0;
+            }
+        });
     }
 
     public async run(): Promise<void> {
@@ -459,6 +479,18 @@ export class Emulator {
         this.skipBreakpointOnce = null;
         this.updateSourceLabel();
         this.disasmPanel.update();
+    }
+
+    private async toggleFullscreen(): Promise<void> {
+        try {
+            if (document.fullscreenElement) {
+                await document.exitFullscreen();
+            } else {
+                await this.root.requestFullscreen();
+            }
+        } catch (error) {
+            console.error("Failed to toggle fullscreen", error);
+        }
     }
 
     /** 保存当前虚拟机状态到 localStorage（单槽位）。 */
