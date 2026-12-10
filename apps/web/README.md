@@ -7,6 +7,8 @@ CHIP-8 模拟器的浏览器宿主：把核心的显存绘制到 Canvas，把物
 - 64×32 单色 Canvas 渲染，每像素放大为 10×10
 - 物理键盘 + 屏幕键盘，屏幕键盘支持鼠标/触摸按住
 - 顶部 ROM 下拉框：Pong 2、Space Invaders、Tetris，切换时复位 CPU 并重新开始
+- 顶部速度下拉框：300 / 600 / 1200 / 2400 条指令/秒
+- 延迟/声音定时器按 60 Hz 推进，与每秒指令数解耦
 - 调试面板：FPS、`V0–VF`、PC，与画面左对齐
 - 声音定时器通过 Web Audio 播放单音
 
@@ -45,21 +47,23 @@ apps/web/
         │   ├── Keyboard.ts # 物理键盘 + 屏幕键盘
         │   └── Audio.ts    # Web Audio 蜂鸣
         ├── ui/
-        │   ├── DebugUI.ts  # FPS / REG / PC
-        │   └── RomPicker.ts# ROM 下拉框
+        │   ├── DebugUI.ts     # FPS / REG / PC
+        │   ├── RomPicker.ts   # ROM 下拉框
+        │   └── SpeedPicker.ts # 速度下拉框
         └── style/index.css
 ```
 
 ## 执行循环
 
-`Emulator.run()` 先装载当前 ROM，然后进入循环：
+`Emulator.run()` 先装载当前 ROM，然后以约 60 Hz 的帧循环运行：
 
 1. 若存在待切换的 ROM，在循环内加载（复位 CPU、清屏、清键盘状态、重置 FPS）；
-2. 同步键盘状态后执行一条指令；
-3. 若有重绘标志，渲染显存并刷新调试面板；
-4. `setTimeout(8ms)` 后进入下一轮，约 125 条指令/秒。
+2. 推进 60 Hz 定时器：按实际经过的时间调用 `chip.tickTimers()`，每帧最多补 5 次；
+3. 同步键盘状态后执行本帧的 `cyclesPerFrame` 条指令（默认 10 条，即约 600 条指令/秒）；
+4. 若有重绘标志，渲染显存并刷新调试面板；
+5. 睡到下一帧（约 16.7 ms）。
 
-CHIP-8 的延迟/声音定时器按指令递减，因此游戏速度由这个循环节奏决定。ROM 切换放在循环内串行执行，避免并发加载。
+定时器由时间驱动，与指令数解耦；速度下拉框调整 `cyclesPerFrame`，不会改变定时器频率。ROM 切换放在循环内串行执行，避免并发加载。
 
 ## 按键映射
 

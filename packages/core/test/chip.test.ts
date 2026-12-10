@@ -184,14 +184,63 @@ describe("Chip 指令执行", () => {
         expect(chip.getI()).toBe(0x300);
     });
 
-    it("FX18 用 VX 设置声音计时器，期间只起振一次", () => {
+    it("FX18 只设置声音计时器，由 tickTimers 按 60 Hz 驱动", () => {
         const events: string[] = [];
-        const chip = load(0x60, 0x02, 0xf0, 0x18, 0x60, 0x03);
+        const chip = load(0x60, 0x02, 0xf0, 0x18);
         chip.linkAudio({
             playSound: () => events.push("play"),
             stopSound: () => events.push("stop"),
         });
+
+        step(chip, 2);
+        expect(events).toEqual([]);
+
+        chip.tickTimers(); // ST 2 -> 1，开始发声
+        chip.tickTimers(); // ST 1 -> 0，停止发声
+        expect(events).toEqual(["play", "stop"]);
+    });
+
+    it("FX15 / FX07 读写延迟定时器，且只在 tickTimers 时递减", () => {
+        const chip = load(
+            0x60, 0x03, // V0 = 3
+            0xf0, 0x15, // DT = 3
+            0xf0, 0x07, // V0 = DT
+            0xf0, 0x07, // V0 = DT
+            0xf0, 0x07, // V0 = DT
+        );
+
         step(chip, 3);
+        expect(chip.getRegisters()[0]).toBe(3);
+
+        chip.tickTimers();
+        step(chip, 1);
+        expect(chip.getRegisters()[0]).toBe(2);
+
+        chip.tickTimers();
+        chip.tickTimers();
+        step(chip, 1);
+        expect(chip.getRegisters()[0]).toBe(0);
+    });
+
+    it("FX18 设为 0 时在下一个 tick 停止发声", () => {
+        const events: string[] = [];
+        const chip = load(
+            0x60, 0x02,
+            0xf0, 0x18, // ST = 2
+            0x60, 0x00,
+            0xf0, 0x18, // ST = 0
+        );
+        chip.linkAudio({
+            playSound: () => events.push("play"),
+            stopSound: () => events.push("stop"),
+        });
+
+        step(chip, 2);
+        chip.tickTimers();
+        expect(events).toEqual(["play"]);
+
+        step(chip, 2);
+        chip.tickTimers();
         expect(events).toEqual(["play", "stop"]);
     });
 });

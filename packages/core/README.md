@@ -29,6 +29,10 @@ const chip = new Chip();
 chip.loadRom(new Uint8Array(await (await fetch("/programs/pong2.c8")).arrayBuffer()));
 
 chip.run(); // 执行一条指令
+
+// 宿主每 1/60 秒调用一次，推进延迟/声音定时器
+chip.tickTimers();
+
 if (chip.isNeedRedraw()) {
   screen.render(chip.getFrameBuffer()); // 64×32 单色显存
   chip.removeDrawFlag();
@@ -43,6 +47,7 @@ if (chip.isNeedRedraw()) {
 | `reset()` | 清空内存、寄存器、栈、定时器、键盘与显存，重载字体集并复位 PC；若正在发声会调用 `stopSound()` |
 | `loadRom(rom: Uint8Array)` | 校验大小（最大 3584 字节）后执行 `reset()`，把 ROM 写入 `0x200`；超长抛 `RangeError` |
 | `run()` | 取指、解码并执行 **一条** 指令；PC 越界时抛 `Error` |
+| `tickTimers()` | 以 60 Hz 为节拍推进延迟/声音定时器；由宿主按固定频率调用，与 `run()` 次数无关 |
 | `getFrameBuffer()` | 返回内部 2048 字节显存（64×32，行优先） |
 | `isNeedRedraw()` / `removeDrawFlag()` | 查询/清除重绘标志 |
 | `linkAudio(audio: AudioDevice)` | 注入声音设备 |
@@ -60,7 +65,7 @@ interface AudioDevice {
 }
 ```
 
-`FX18` 用 `VX` 秒设置声音定时器；定时器从 0 变为非 0 时调用一次 `playSound()`，归零时调用可选的 `stopSound()`。频率与时长由宿主实现决定（Web 端默认 800 Hz / 200 ms）。
+`FX15` / `FX18` 分别用 `VX` 设置延迟/声音定时器。宿主调用 `tickTimers()` 时，声音定时器从 0 变为非 0 会调用一次 `playSound()`，归零时调用可选的 `stopSound()`；频率与音色由宿主实现决定（Web 端默认 800 Hz / 200 ms）。
 
 ## 指令语义
 
@@ -71,7 +76,7 @@ interface AudioDevice {
 - `8XY6` / `8XYE` 只操作 `VX`（不把 `VY` 移入），`VF` 保存移出的位。
 - `FX55` / `FX65` 读写内存后不修改 `I`。
 - `DXYN` 以 XOR 方式绘制并写 `VF` 碰撞标志；`00E0` 清屏。
-- 延迟/声音定时器按 `run()` 调用次数递减（每条指令一次），实际运行速度由宿主的循环节奏控制。
+- 延迟/声音定时器只在 `tickTimers()` 中递减，由宿主以 60 Hz 驱动，与每秒执行多少条指令无关。
 
 ## 目录
 
@@ -91,4 +96,10 @@ pnpm --filter @game-emulator/chip8-core test        # Vitest，单次
 pnpm --filter @game-emulator/chip8-core test:watch
 ```
 
-单测位于 [test/chip.test.ts](./test/chip.test.ts)，覆盖装载 ROM、算术/移位、绘图与碰撞、清屏、字体、CALL/RET、栈异常、跳转以及 `FX55`/`FX65`/`FX18` 等指令。
+单测位于 `test/`：
+
+- [chip.test.ts](./test/chip.test.ts)：装载/复位、算术/移位、绘图与碰撞、栈异常、定时器等行为；
+- [opcodes.test.ts](./test/opcodes.test.ts)：35 条标准指令逐条覆盖；
+- [roms.test.ts](./test/roms.test.ts)：三个内置 ROM 运行 5000 条指令后的显存快照。
+
+当前共 56 个用例。

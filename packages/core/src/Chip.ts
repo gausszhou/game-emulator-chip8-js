@@ -539,8 +539,19 @@ export class Chip {
 			}
 		}
 
-		if (this.sound_timer > 0) {
-			// 计时器从 0 变为正值时开始发声，归零时停止，避免每条指令重复起振
+	}
+
+	/**
+	 * 以 60 Hz 为节拍推进延迟定时器与声音定时器。
+	 * 由宿主按固定频率调用，与 `run()` 执行多少条指令无关。
+	 */
+	public tickTimers(): void {
+		if (this.sound_timer === 0) {
+			if (this.soundActive) {
+				this.audio?.stopSound?.();
+				this.soundActive = false;
+			}
+		} else {
 			if (!this.soundActive) {
 				this.audio?.playSound();
 				this.soundActive = true;
@@ -551,6 +562,7 @@ export class Chip {
 				this.soundActive = false;
 			}
 		}
+
 		if (this.delay_timer > 0) {
 			this.delay_timer--;
 		}

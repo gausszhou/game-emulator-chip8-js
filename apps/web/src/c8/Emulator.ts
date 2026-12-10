@@ -5,6 +5,7 @@ import { Screen } from "./device/Screen";
 import { Keyboard } from "./device/Keyboard";
 import { DebugUI } from "./ui/DebugUI";
 import { RomPicker } from "./ui/RomPicker";
+import { SpeedPicker, SPEEDS, type SpeedOption } from "./ui/SpeedPicker";
 import { ROMS, type RomOption } from "./roms";
 
 export class Emulator {
@@ -20,6 +21,10 @@ export class Emulator {
     private currentRom: RomOption = ROMS[0];
     /** 等待执行循环装载的 ROM（切换时在循环内应用，避免并发加载） */
     private pendingRom: RomOption | null = null;
+    /** 每帧执行指令数，按 60 Hz 帧循环换算为速度 */
+    private cyclesPerFrame: number = 10;
+    /** 上一次推进 60 Hz 定时器的时间戳 */
+    private lastTimerAt = 0;
 
     constructor(container: HTMLElement) {
         this.audio = new Audio();
@@ -54,6 +59,9 @@ export class Emulator {
         this.romPicker = new RomPicker(ROMS, this.currentRom.id, (rom) => this.selectRom(rom));
         $head.appendChild(this.romPicker.container);
 
+        const speedPicker = new SpeedPicker(SPEEDS, "600", (option) => this.setSpeed(option));
+        $head.appendChild(speedPicker.container);
+
         this.debugUI = new DebugUI(this.chip8);
         $head.appendChild(this.debugUI.container);
     }
@@ -61,14 +69,17 @@ export class Emulator {
     public async run(): Promise<void> {
         await this.loadRom(this.currentRom);
         this.isRunning = true;
+        this.lastTimerAt = performance.now();
         while (this.isRunning) {
             if (this.pendingRom) {
                 const next = this.pendingRom;
                 this.pendingRom = null;
                 await this.applyRom(next);
             }
+
+            const frameStart = performance.now();
             this.tick();
-            await this.sleep(8);
+            await this.sleep(Math.max(0, 1000 / 60 - (performance.now() - frameStart)));
         }
     }
 
@@ -110,9 +121,27 @@ export class Emulator {
         this.debugUI.reset();
     }
 
+    private setSpeed(option: SpeedOption): void {
+        this.cyclesPerFrame = option.cyclesPerFrame;
+    }
+
+    /** 一帧：先按 60 Hz 推进定时器，再执行本帧的指令并重绘 */
     private tick(): void {
         this.chip8.setKeyBuffer(this.keyboard.getKeyBuffer());
-        this.chip8.run();
+
+        const now = performance.now();
+        const dueTicks = Math.min(5, Math.floor((now - this.lastTimerAt) / (1000 / 60)));
+        for (let i = 0; i < dueTicks; i++) {
+            this.chip8.tickTimers();
+        }
+        if (dueTicks > 0) {
+            this.lastTimerAt += dueTicks * (1000 / 60);
+        }
+
+        for (let i = 0; i < this.cyclesPerFrame; i++) {
+            this.chip8.run();
+        }
+
         if (this.chip8.isNeedRedraw()) {
             this.screen.render(this.chip8.getFrameBuffer());
             this.chip8.removeDrawFlag();

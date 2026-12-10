@@ -11,7 +11,8 @@
     gap: 6px;
 }
 
-.rom-picker {
+.rom-picker,
+.speed-picker {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -19,7 +20,8 @@
     font-size: 13px;
 }
 
-.rom-select {
+.rom-select,
+.speed-select {
     font: inherit;
     padding: 2px 6px;
     cursor: pointer;
