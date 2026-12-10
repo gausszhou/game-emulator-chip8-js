@@ -25,7 +25,11 @@
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui",
         "test:coverage": "pnpm --filter @game-emulator/chip8-core test:coverage",
-        "lint:md": "markdownlint-cli2"
+        "lint:md": "markdownlint-cli2",
+        "release": "node scripts/release.mjs",
+        "release:patch": "node scripts/release.mjs patch",
+        "release:minor": "node scripts/release.mjs minor",
+        "release:major": "node scripts/release.mjs major"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

@@ -179,6 +179,7 @@ pnpm lint                              # ESLint
 pnpm lint:md                           # Markdownlint
 pnpm format:check                      # Prettier
 pnpm test:e2e                          # Playwright（需先安装 Chromium）
+pnpm release:patch                    # 发布：改版本、打 tag、触发 Release
 pnpm typecheck
 ```
 

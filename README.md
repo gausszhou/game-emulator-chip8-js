@@ -46,6 +46,18 @@ push 到 `main` 后，GitHub Actions 执行类型检查、测试与构建，通�
 
 本地可用 `pnpm deploy:gh-pages` 手动部署，或用 `pnpm deploy:zip` / `pnpm deploy:snapshot` 归档；`VITE_BASE_URL`、`VITE_BUILD_DIR` 控制资源路径与输出目录。
 
+## 发布
+
+发布前确认工作区干净、当前在 `main`：
+
+```bash
+pnpm release:patch   # 或 release:minor / release:major / release 1.2.3
+```
+
+脚本会同步三个包的版本、把 `CHANGELOG.md` 的 `Unreleased` 改为发布日期、运行检查、提交并推送 `vX.Y.Z` tag。tag 推送后，`.github/workflows/release.yml` 会重新校验、构建带子路径的静态站点、生成 zip 与 SHA-256，并创建 GitHub Release、上传产物。
+
+先预览而不写文件：`node scripts/release.mjs patch --dry-run`。
+
 ## CHIP-8 简介
 
 CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解释型编程语言与虚拟机，由 RCA 工程师 Joseph Weisbecker 为 COSMAC VIP 等早期 8 位微机（如 Telmac 1800）开发，主要用于更轻松地编写小游戏和程序。它拥有 4 KB 内存、16 个 8 位通用寄存器、64×32 单色显示、16 键小键盘和 35 条双字节指令，如今常被当作学习编写模拟器的经典入门项目。
