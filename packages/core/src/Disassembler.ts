@@ -27,9 +27,9 @@ export function disassemble(opcode: number, operand?: number): string {
                 case 0x00FE: return "LOW";
                 case 0x00FF: return "HIGH";
                 default:
-                    return (opcode & 0xFFF0) === 0x00C0
-                        ? `SCROLL DOWN 0x${hex(n, 1)}`
-                        : `SYS 0x${hex(nnn, 3)}`;
+                    if ((opcode & 0xFFF0) === 0x00C0) return `SCROLL DOWN 0x${hex(n, 1)}`;
+                    if ((opcode & 0xFFF0) === 0x00D0) return `SCROLL UP 0x${hex(n, 1)}`;
+                    return `SYS 0x${hex(nnn, 3)}`;
             }
         case 0x1000: return `JP 0x${hex(nnn, 3)}`;
         case 0x2000: return `CALL 0x${hex(nnn, 3)}`;
@@ -72,6 +72,8 @@ export function disassemble(opcode: number, operand?: number): string {
             switch (nn) {
                 case 0x00: return operand === undefined ? "LD I, LONG" : `LD I, 0x${hex(operand, 4)}`;
                 case 0x01: return `PLANE ${(opcode >> 8) & 0x3}`;
+                case 0x02: return "AUDIO";
+                case 0x30: return `LD BIGF, ${vx(opcode)}`;
                 case 0x07: return `LD ${vx(opcode)}, DT`;
                 case 0x0A: return `LD ${vx(opcode)}, K`;
                 case 0x15: return `LD DT, ${vx(opcode)}`;

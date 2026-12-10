@@ -96,6 +96,25 @@ describe("XO-CHIP", () => {
         expect(chip.getMemory()[0x301]).toBe(2);
     });
 
+    it("scrolls up, ignores audio pattern loads and resolves the large font", () => {
+        const bytes = new Uint8Array(33);
+        bytes.set([0x00, 0xff, 0x60, 0x00, 0x61, 0x01, 0xa2, 0x20, 0xd0, 0x11, 0x00, 0xd1, 0x00, 0xfd], 0);
+        bytes[32] = 0x80;
+        const scroll = new Chip();
+        scroll.loadRom(bytes);
+        step(scroll, 7);
+        expect(scroll.getFrameBuffer()[0]).toBe(1);
+
+        const audio = load([0xf0, 0x02, 0x60, 0x01]);
+        step(audio, 2);
+        expect(audio.getPC()).toBe(0x204);
+        expect(audio.getRegisters()[0]).toBe(1);
+
+        const font = load([0x60, 0x0a, 0xf0, 0x30]);
+        step(font, 2);
+        expect(font.getI()).toBe(0xa0 + 0x0a * 10);
+    });
+
     it("skips a whole F000 double-wide instruction", () => {
         const chip = load([0x60, 0x00, 0x30, 0x00, 0xf0, 0x00, 0x12, 0x34, 0x61, 0x01, 0x00, 0xfd]);
         step(chip, 4);

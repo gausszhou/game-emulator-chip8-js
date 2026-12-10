@@ -19,6 +19,9 @@ describe("disassemble", () => {
         expect(disassemble(0x5213)).toBe("LOAD V2..V1");
         expect(disassemble(0xf101)).toBe("PLANE 1");
         expect(disassemble(0xf000, 0x1234)).toBe("LD I, 0x1234");
+        expect(disassemble(0x00d3)).toBe("SCROLL UP 0x3");
+        expect(disassemble(0xf002)).toBe("AUDIO");
+        expect(disassemble(0xf030)).toBe("LD BIGF, V0");
     });
 
     it("formats skips, loads and arithmetic", () => {

@@ -75,6 +75,7 @@ if (chip.isNeedRedraw()) {
 - 64 KB 内存，`I` 与 `PC` 均为 16 位，可加载最长 65024 字节的 ROM；
 - `F000 NNNN` 把 16 位立即数装入 `I`（4 字节宽指令，条件跳过会整体跳过）；
 - `FN01` 以位掩码选择绘制平面（bit0/bit1），默认 `1`；
+- `00DN` 向上滚动、`F002` 音频模式（核心按空操作处理）、`FX30` 大字体地址；
 - `5XY2` / `5XY3` 在内存与寄存器区间之间保存/恢复，`X > Y` 时按降序处理；
 - 绘制、清屏和滚动只作用于选中的平面；同时选中两个平面时，第二平面数据紧随第一平面。
 
@@ -168,6 +169,7 @@ pnpm --filter @game-emulator/chip8-core test:watch
 - [disassembler.test.ts](./test/disassembler.test.ts)：反汇编格式与未知操作码回退；
 - [compat.test.ts](./test/compat.test.ts)：两个公共测试 ROM 的兼容性与画面快照；
 - [schip.test.ts](./test/schip.test.ts)：高分辨率切换、滚动、16×16 sprite、hires 字体与 `00FD`；
-- [xo.test.ts](./test/xo.test.ts)：64 KB 内存、长地址、平面掩码、双平面绘制、`5XY2/5XY3` 与长指令跳过。
+- [xo.test.ts](./test/xo.test.ts)：64 KB 内存、长地址、平面掩码、双平面绘制、`5XY2/5XY3` 与长指令跳过；
+- [extensions.test.ts](./test/extensions.test.ts)：Octo 的 XO-CHIP / SCHIP 公共 ROM 兼容性快照。
 
-当前共 88 个用例。
+当前共 91 个用例。

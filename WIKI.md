@@ -136,6 +136,7 @@ A 0 B F
 | XO-CHIP `FN01` | 位掩码选择绘制平面，默认 1（仅平面 0） |
 | XO-CHIP `5XY2/5XY3` | 按 X→Y 方向存取，X > Y 时降序 |
 | XO-CHIP `F000` | 读取后续 16 位字作为 I；条件跳过会整体跳过 4 字节 |
+| XO-CHIP `00DN` / `F002` / `FX30` | 向上滚动；音频模式按空操作；大字体地址 |
 | 栈溢出 / 下溢 | 抛出错误 |
 | 非法操作码 | 抛出错误 |
 
@@ -147,7 +148,7 @@ A 0 B F
 - **XO-CHIP**：多显存平面、平面选择、`5XY2/5XY3`、长 ROM。
 - **CHIP-10 / Hi-Res / CHIP-8C / CHIP-8X**：早期社区扩展，主要是分辨率与有限颜色。
 
-本项目已实现标准 CHIP-8、SCHIP 与 XO-CHIP 的分辨率、滚动、16×16 sprite、hires 字体、64 KB 内存、双绘制平面和区间存取；扩展指令的 ROM 兼容性验证见 [ROADMAP.md](./ROADMAP.md)。
+本项目已实现标准 CHIP-8、SCHIP 与 XO-CHIP 的分辨率、滚动、16×16 sprite、hires 字体、64 KB 内存、双绘制平面和区间存取；并用 Octo 的 MIT 公共 ROM 对 SCHIP / XO-CHIP 做回归。
 
 ## 本项目结构
 
@@ -176,7 +177,7 @@ pnpm --filter @game-emulator/chip8-core test
 pnpm typecheck
 ```
 
-当前共 88 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归，`schip.test.ts` 覆盖高分辨率与滚动，`xo.test.ts` 覆盖 64 KB 内存、平面掩码与区间指令。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
+当前共 91 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归，`schip.test.ts` 覆盖高分辨率与滚动，`xo.test.ts` 覆盖 64 KB 内存、平面掩码与区间指令，`extensions.test.ts` 用 Octo 公共 ROM 做 XO-CHIP / SCHIP 兼容性快照。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
 
 ## 常见问题
 

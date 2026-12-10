@@ -179,6 +179,13 @@ export class Chip {
 							logger.info("00CN Scrolls display down by N pixels");
 							break;
 						}
+						// 00DN 向上滚动 N 像素（XO-CHIP）
+						if ((opcode & 0xFFF0) === 0x00D0) {
+							this.scrollUp(opcode & 0x000F);
+							this.pc += 2;
+							logger.info("00DN Scrolls display up by N pixels");
+							break;
+						}
 						// 现代解释器不执行机器码例程，按空操作跳过，避免 PC 不前进导致死循环
 						this.pc += 2;
 						logger.warn("0NNN SYS call ignored: 0x" + (opcode & 0x0FFF).toString(16).toUpperCase());
@@ -570,6 +577,12 @@ export class Chip {
 						logger.info("F000 Sets I to 0x" + this.I.toString(16).toUpperCase());
 						break;
 					}
+					// F002 装载音频模式（XO-CHIP）；核心不建模音频，按空操作处理
+					case 0x0002: {
+						this.pc += 2;
+						logger.info("F002 Loads audio pattern (ignored)");
+						break;
+					}
 					// FN01 以位掩码选择绘制平面（XO-CHIP）
 					case 0x0001: {
 						this.planeMask = ((opcode & 0x0F00) >> 8) & 0x3;
@@ -612,6 +625,14 @@ export class Chip {
 						this.sound_timer = (this.V[x] ?? 0) & 0xFF;
 						this.pc += 2;
 						logger.info("FX18 Sets the sound timer to V[" + x + "] = " + this.sound_timer);
+						break;
+					}
+					// FX30 将 I 设置为大字体字符位置（XO-CHIP）
+					case 0x0030: {
+						const x = (opcode & 0x0F00) >> 8;
+						this.I = 0x0A0 + (((this.V[x] ?? 0) & 0xF) * 10);
+						this.pc += 2;
+						logger.info("FX30 Sets I to large font character 0x" + this.I.toString(16).toUpperCase());
 						break;
 					}
 					// FX29 将 I 设置为字符在 VX 中的 sprite 位置
@@ -693,6 +714,21 @@ export class Chip {
 		for (let i = 0; i < this.display.length; i++) {
 			this.display[i] = (this.planes[0]![i] ?? 0) | ((this.planes[1]![i] ?? 0) << 1);
 		}
+	}
+
+	private scrollUp(amount: number): void {
+		const n = Math.max(0, Math.min(amount, this.height));
+		if (n === 0) return;
+		for (let layer = 0; layer < 2; layer++) {
+			if ((this.planeMask & (1 << layer)) === 0) continue;
+			const plane = this.planes[layer]!;
+			const shift = this.width * n;
+			for (let i = 0; i < plane.length; i++) {
+				plane[i] = i < plane.length - shift ? (plane[i + shift] ?? 0) : 0;
+			}
+		}
+		this.refreshDisplay();
+		this.needRedraw = true;
 	}
 
 	private scrollDown(amount: number): void {
