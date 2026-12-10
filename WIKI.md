@@ -15,16 +15,17 @@ CHIP-8 的早期用户通过通讯分享程序与解释器扩展，例如 ARESCO
 
 ### 内存布局
 
-CHIP-8 拥有 4 KB（4096 字节）内存。本项目的布局：
+标准 CHIP-8 有 4 KB（4096 字节）内存；XO-CHIP 扩展到 64 KB。本项目的布局：
 
 | 地址范围 | 用途 |
 | --- | --- |
 | `0x000–0x04F` | 解释器保留区；本项目未使用 |
-| `0x050–0x09F` | 字体集：16 个字符 × 5 字节，地址 `0x50 + 字符 × 5` |
-| `0x0A0–0x1FF` | 保留区 |
-| `0x200–0xFFF` | ROM 与运行时数据，程序从 `0x200` 开始装载 |
+| `0x050–0x09F` | 低分辨率字体：16 个字符 × 5 字节 |
+| `0x0A0–0x13F` | 高分辨率字体：16 个字符 × 10 字节 |
+| `0x140–0x1FF` | 保留区 |
+| `0x200–0xFFFF` | ROM 与运行时数据，程序从 `0x200` 开始装载 |
 
-ROM 最大 3584 字节（`4096 − 0x200`）。调用栈不占用这 4 KB，而是核心中独立的 16 项数组。
+标准程序仍按 4 KB 地址空间运行；XO-CHIP 的 `I` 与 `PC` 为 16 位，ROM 最大 65024 字节（`65536 − 0x200`）。调用栈不占用内存，而是核心中独立的 16 项数组。
 
 ### 寄存器与栈
 
@@ -132,6 +133,9 @@ A 0 B F
 | `FX0A` | 无按键时停在本条指令；有按键时取第一个按下的键 |
 | SCHIP `DXY0` | 绘制 16×16 sprite |
 | SCHIP `00FD` | 停机，`isHalted()` 为 true |
+| XO-CHIP `FN01` | 位掩码选择绘制平面，默认 1（仅平面 0） |
+| XO-CHIP `5XY2/5XY3` | 按 X→Y 方向存取，X > Y 时降序 |
+| XO-CHIP `F000` | 读取后续 16 位字作为 I；条件跳过会整体跳过 4 字节 |
 | 栈溢出 / 下溢 | 抛出错误 |
 | 非法操作码 | 抛出错误 |
 
@@ -143,7 +147,7 @@ A 0 B F
 - **XO-CHIP**：多显存平面、平面选择、`5XY2/5XY3`、长 ROM。
 - **CHIP-10 / Hi-Res / CHIP-8C / CHIP-8X**：早期社区扩展，主要是分辨率与有限颜色。
 
-本项目已实现标准 CHIP-8 与 SCHIP 的分辨率、滚动、`00FD`、16×16 sprite 和 hires 字体；XO-CHIP 仍按 [ROADMAP.md](./ROADMAP.md) 计划。
+本项目已实现标准 CHIP-8、SCHIP 与 XO-CHIP 的分辨率、滚动、16×16 sprite、hires 字体、64 KB 内存、双绘制平面和区间存取；扩展指令的 ROM 兼容性验证见 [ROADMAP.md](./ROADMAP.md)。
 
 ## 本项目结构
 
@@ -172,7 +176,7 @@ pnpm --filter @game-emulator/chip8-core test
 pnpm typecheck
 ```
 
-当前共 78 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归，`schip.test.ts` 覆盖高分辨率与滚动。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
+当前共 88 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归，`schip.test.ts` 覆盖高分辨率与滚动，`xo.test.ts` 覆盖 64 KB 内存、平面掩码与区间指令。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
 
 ## 常见问题
 
@@ -184,7 +188,7 @@ pnpm typecheck
 
 **没有声音**：浏览器通常要求先有一次用户交互；声音由 `AudioDevice` 注入，Web Audio 默认 800 Hz 方波并持续到 sound timer 归零，可在界面调整音量、静音与音色。
 
-**支持 SCHIP / XO-CHIP 吗**：暂不支持，见「扩展与变体」。
+**支持 SCHIP / XO-CHIP 吗**：支持。SCHIP 提供 128×64、滚动与 16×16 sprite；XO-CHIP 提供 64 KB 内存、双绘制平面与 `5XY2/5XY3`，见「扩展与变体」。
 
 ## 延伸阅读
 

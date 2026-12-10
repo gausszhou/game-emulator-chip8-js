@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHIP8_STATE_VERSION, Chip } from "../src/index";
+import { CHIP8_STATE_VERSION, Chip, type ChipState } from "../src/index";
 
 function program(): Chip {
     const chip = new Chip();
@@ -66,14 +66,28 @@ describe("Chip state", () => {
         expect({ ...restored.getState(), needRedraw: false }).toEqual({ ...saved, needRedraw: false });
     });
 
+    it("migrates a v2 state with 4 KB memory", () => {
+        const base = program().getState();
+        const legacy = {
+            ...base,
+            version: 2,
+            memory: base.memory.slice(0, 4096),
+        } as unknown as ChipState;
+        const restored = new Chip();
+        restored.loadState(legacy);
+        expect(restored.getMemory().length).toBe(65536);
+        expect(restored.getPC()).toBe(base.pc);
+        expect(restored.getPlaneMask()).toBe(1);
+    });
+
     it("rejects unsupported versions and malformed fields", () => {
         const base = program().getState();
-        expect(() => new Chip().loadState({ ...base, version: 3 })).toThrow(/version/i);
+        expect(() => new Chip().loadState({ ...base, version: 4 })).toThrow(/version/i);
         expect(() => new Chip().loadState({ ...base, memory: base.memory.slice(1) })).toThrow(/memory length/i);
         expect(() => new Chip().loadState({ ...base, v: [...base.v.slice(1), 256] })).toThrow(/Invalid v/);
         expect(() => new Chip().loadState({ ...base, stack: base.stack.slice(1) })).toThrow(/stack length/i);
         expect(() => new Chip().loadState({ ...base, display: base.display.slice(1) })).toThrow(/display length/i);
-        expect(() => new Chip().loadState({ ...base, i: 0x1000 })).toThrow(/Invalid i/);
+        expect(() => new Chip().loadState({ ...base, i: 0x10000 })).toThrow(/Invalid i/);
         expect(() => new Chip().loadState({ ...base, sp: 17 })).toThrow(/Invalid sp/);
     });
 });

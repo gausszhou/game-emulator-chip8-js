@@ -15,6 +15,10 @@ describe("disassemble", () => {
         expect(disassemble(0x00fe)).toBe("LOW");
         expect(disassemble(0x00ff)).toBe("HIGH");
         expect(disassemble(0x00c3)).toBe("SCROLL DOWN 0x3");
+        expect(disassemble(0x5012)).toBe("SAVE V0..V1");
+        expect(disassemble(0x5213)).toBe("LOAD V2..V1");
+        expect(disassemble(0xf101)).toBe("PLANE 1");
+        expect(disassemble(0xf000, 0x1234)).toBe("LD I, 0x1234");
     });
 
     it("formats skips, loads and arithmetic", () => {
@@ -56,7 +60,7 @@ describe("disassemble", () => {
         const chip = new Chip();
         chip.loadRom(new Uint8Array([0x60, 0x05, 0x12, 0x00]));
         const memory = chip.getMemory();
-        expect(memory.length).toBe(4096);
+        expect(memory.length).toBe(65536);
         expect(disassemble((memory[0x200]! << 8) | memory[0x201]!)).toBe("LD V0, 0x05");
     });
 });

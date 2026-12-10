@@ -1,6 +1,6 @@
 # @game-emulator/chip8-core
 
-与 DOM 无关的 CHIP-8 CPU 核心：4 KB 内存、16 个通用寄存器、16 层调用栈、64×32 单色显存、延迟/声音定时器以及标准指令解释器。ROM 由宿主以 `Uint8Array` 注入，核心不发起网络或文件请求。
+与 DOM 无关的 CHIP-8 / SCHIP / XO-CHIP CPU 核心：64 KB 内存、16 个通用寄存器、16 层调用栈、64×32 / 128×64 显存、双绘制平面、延迟/声音定时器。ROM 由宿主以 `Uint8Array` 注入，核心不发起网络或文件请求。
 
 ## 在 workspace 中的位置
 
@@ -34,7 +34,7 @@ chip.run(); // 执行一条指令
 chip.tickTimers();
 
 if (chip.isNeedRedraw()) {
-  screen.render(chip.getFrameBuffer()); // 64×32 单色显存
+  screen.render(chip.getFrameBuffer()); // 当前分辨率，像素值 0–3
   chip.removeDrawFlag();
 }
 ```
@@ -43,23 +43,24 @@ if (chip.isNeedRedraw()) {
 
 | 成员 | 说明 |
 | --- | --- |
-| `new Chip(quirks?)` | 初始化 4 KB 内存，在 `0x50` 写入字体集，`PC = 0x200`；可传入 `Partial<Quirks>` |
+| `new Chip(quirks?)` | 初始化 64 KB 内存，在 `0x50` / `0xA0` 写入字体集，`PC = 0x200`；可传入 `Partial<Quirks>` |
 | `reset()` | 清空内存、寄存器、栈、定时器、键盘与显存，重载字体集并复位 PC；若正在发声会调用 `stopSound()` |
-| `loadRom(rom: Uint8Array)` | 校验大小（最大 3584 字节）后执行 `reset()`，把 ROM 写入 `0x200`；超长抛 `RangeError` |
+| `loadRom(rom: Uint8Array)` | 校验大小（最大 65024 字节）后执行 `reset()`，把 ROM 写入 `0x200`；超长抛 `RangeError` |
 | `run()` | 取指、解码并执行 **一条** 指令；PC 越界时抛 `Error` |
 | `tickTimers()` | 以 60 Hz 为节拍推进延迟/声音定时器；由宿主按固定频率调用，与 `run()` 次数无关 |
 | `getFrameBuffer()` | 返回当前分辨率显存（64×32 或 128×64，行优先） |
 | `getWidth()` / `getHeight()` | 当前显示宽高 |
 | `isHighResolution()` / `setHighResolution(high)` | 查询/切换 SCHIP 128×64 模式（切换会清屏） |
 | `isHalted()` | `00FD` 后为 true，宿主可据此暂停 |
-| `getMemory()` | 返回 4096 字节内存副本，供反汇编/调试读取 |
+| `getPlaneMask()` | 当前 XO-CHIP 绘制平面位掩码（bit0/bit1） |
+| `getMemory()` | 返回 65536 字节内存副本，供反汇编/调试读取 |
 | `isNeedRedraw()` / `removeDrawFlag()` | 查询/清除重绘标志 |
 | `setQuirks(quirks)` / `getQuirks()` | 增量更新 / 读取 quirk 配置 |
 | `getState()` / `loadState(state)` | 导出 / 恢复完整虚拟机状态（见下文） |
 | `linkAudio(audio: AudioDevice)` | 注入声音设备 |
 | `setKeyBuffer(keys: number[])` / `setKey(key, pressed)` | 设置 16 键状态（0/1） |
 | `getPC()` / `getRegisters()` / `getI()` | 调试读取 PC、`V0–VF`、`I` |
-| `disassemble(opcode)` | 把 16 位指令格式化为可读文本 |
+| `disassemble(opcode, operand?)` | 把 16 位指令格式化为可读文本；`F000` 可传下一个字 |
 
 ## SCHIP
 
@@ -69,11 +70,17 @@ if (chip.isNeedRedraw()) {
 - `DXY0`：绘制 16×16 sprite（读取 32 字节）；
 - `FX29`：低分辨率指向 `0x50` 的 5 字节字体，高分辨率指向 `0xA0` 的 10 字节字体。
 
-当前只实现 SCHIP 的显示与滚动子集，XO-CHIP 尚未实现。
+## XO-CHIP
+
+- 64 KB 内存，`I` 与 `PC` 均为 16 位，可加载最长 65024 字节的 ROM；
+- `F000 NNNN` 把 16 位立即数装入 `I`（4 字节宽指令，条件跳过会整体跳过）；
+- `FN01` 以位掩码选择绘制平面（bit0/bit1），默认 `1`；
+- `5XY2` / `5XY3` 在内存与寄存器区间之间保存/恢复，`X > Y` 时按降序处理；
+- 绘制、清屏和滚动只作用于选中的平面；同时选中两个平面时，第二平面数据紧随第一平面。
 
 ## 反汇编
 
-`disassemble(opcode)` 覆盖标准 CHIP-8 的 35 条指令，未知操作码输出为 `DW 0xXXXX`，可直接用于调试面板：
+`disassemble(opcode, operand?)` 覆盖标准 CHIP-8、SCHIP 与 XO-CHIP 指令，未知操作码输出为 `DW 0xXXXX`，可直接用于调试面板。`F000` 可把下一个 16 位字作为 `operand` 传入以显示完整地址：
 
 ```ts
 const memory = chip.getMemory();
@@ -84,7 +91,7 @@ console.log(disassemble(opcode)); // 例如 "JP 0x200"
 
 ## 状态存档
 
-`getState()` 返回可 JSON 序列化的 `ChipState`（含内存、寄存器、`I`、`PC`、栈、定时器与显存），`loadState()` 会校验长度与取值范围，并在恢复后强制重绘。格式版本由 `CHIP8_STATE_VERSION` 标识（当前为 2，含 `highResolution` / `halted`；版本 1 存档会自动按低分辨率迁移）。
+`getState()` 返回可 JSON 序列化的 `ChipState`（含内存、寄存器、`I`、`PC`、栈、定时器与显存），`loadState()` 会校验长度与取值范围，并在恢复后强制重绘。格式版本由 `CHIP8_STATE_VERSION` 标识（当前为 3，含 `highResolution` / `halted` / `planeMask`；版本 1/2 存档会迁移到 64 KB 内存与低分辨率）。
 
 ```ts
 const saved = chip.getState();
@@ -123,7 +130,7 @@ interface AudioDevice {
 
 ## 指令语义
 
-- 实现标准 CHIP-8 的 35 条双字节指令；不包含 SCHIP / XO-CHIP 扩展。
+- 实现标准 CHIP-8 的 35 条双字节指令，以及 SCHIP 与 XO-CHIP 扩展。
 - `0NNN`（SYS）按空操作处理，PC 正常前进。
 - `2NNN` / `00EE` 使用 16 层栈，栈溢出与下溢都会抛错。
 - `BNNN` 只做 `PC = NNN + V0` 跳转，不压栈。
@@ -160,6 +167,7 @@ pnpm --filter @game-emulator/chip8-core test:watch
 - [state.test.ts](./test/state.test.ts)：状态导出/恢复与非法存档校验；
 - [disassembler.test.ts](./test/disassembler.test.ts)：反汇编格式与未知操作码回退；
 - [compat.test.ts](./test/compat.test.ts)：两个公共测试 ROM 的兼容性与画面快照；
-- [schip.test.ts](./test/schip.test.ts)：高分辨率切换、滚动、16×16 sprite、hires 字体与 `00FD`。
+- [schip.test.ts](./test/schip.test.ts)：高分辨率切换、滚动、16×16 sprite、hires 字体与 `00FD`；
+- [xo.test.ts](./test/xo.test.ts)：64 KB 内存、长地址、平面掩码、双平面绘制、`5XY2/5XY3` 与长指令跳过。
 
-当前共 78 个用例。
+当前共 88 个用例。

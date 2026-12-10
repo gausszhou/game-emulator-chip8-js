@@ -9,7 +9,7 @@ logger.setLevel("warn");
 
 export class Chip {
 	// 内存 4 KB 4096 2 的 12 次方
-	private memory = new Uint8Array(4096);
+	private memory = new Uint8Array(65536);
 	// 数据寄存器 16 个 8 bit
 	private V = new Uint8Array(16);
 	// 地址寄存器 12 位 用于指向内存地址（基址）
@@ -30,6 +30,8 @@ export class Chip {
 	private keys = new Uint8Array(16);
 	// 显示输出（默认 64×32；SCHIP 高分辨率时切换为 128×64）
 	private display = new Uint8Array(64 * 32);
+	private planes: [Uint8Array, Uint8Array] = [new Uint8Array(64 * 32), new Uint8Array(64 * 32)];
+	private planeMask = 1;
 	private width = 64;
 	private height = 32;
 	private highResolution = false;
@@ -67,7 +69,9 @@ export class Chip {
 		this.highResolution = false;
 		this.width = 64;
 		this.height = 32;
+		this.planeMask = 1;
 		this.display = new Uint8Array(this.width * this.height);
+		this.planes = [new Uint8Array(this.width * this.height), new Uint8Array(this.width * this.height)];
 		this.halted = false;
 
 		// 显存被清空，通知宿主重绘
@@ -104,11 +108,14 @@ export class Chip {
 			// 0NNN
 			case 0x0000: {
 				switch (opcode & 0x0FFF) {
-					// 00E0 清除屏幕
+					// 00E0 清除屏幕（XO-CHIP 只清除选中的平面）
 					case 0x00E0: {
-						for (let i = 0; i < this.display.length; i++) {
-							this.display[i] = 0;
+						for (let layer = 0; layer < 2; layer++) {
+							if ((this.planeMask & (1 << layer)) !== 0) {
+								this.planes[layer]!.fill(0);
+							}
 						}
+						this.refreshDisplay();
 						this.needRedraw = true;
 						this.pc += 2;
 						logger.info("00E0 Clears the screen");
@@ -203,7 +210,7 @@ export class Chip {
 				const x = (opcode & 0x0F00) >> 8;
 				const nn = (opcode & 0x00FF);
 				if (this.V[x] === nn) {
-					this.pc += 4;
+					this.skipInstruction();
 					logger.info("3XNN Skipping next instruction if (V[" + x + "] == " + nn + ")");
 				} else {
 					this.pc += 2;
@@ -216,7 +223,7 @@ export class Chip {
 				const x = (opcode & 0x0F00) >> 8;
 				const nn = (opcode & 0x00FF);
 				if (this.V[x] !== nn) {
-					this.pc += 4;
+					this.skipInstruction();
 					logger.info("4XNN Skipping next instruction if (V[" + x + "] != " + nn + ")");
 				} else {
 					this.pc += 2;
@@ -224,15 +231,46 @@ export class Chip {
 				}
 				break;
 			}
-			// 5XY0 如果 VX 等于 VY，则跳过下一条指令
+			// 5XY0 / 5XY2 / 5XY3
 			case 0x5000: {
 				const x = (opcode & 0x0F00) >> 8;
 				const y = (opcode & 0x00F0) >> 4;
-				if (this.V[x] === this.V[y]) {
-					this.pc += 4;
-					logger.info("5XY0 Skipping next instruction (V[" + x + "] == V[" + y + "])");
-				} else {
-					this.pc += 2;
+				switch (opcode & 0x000F) {
+					// 5XY0 如果 VX 等于 VY，则跳过下一条指令
+					case 0x0000: {
+						if (this.V[x] === this.V[y]) {
+							this.skipInstruction();
+							logger.info("5XY0 Skipping next instruction (V[" + x + "] == V[" + y + "])");
+						} else {
+							this.pc += 2;
+						}
+						break;
+					}
+					// 5XY2 把 VX..VY 保存到 I 开始的内存（XO-CHIP）
+					case 0x0002: {
+						const step = x <= y ? 1 : -1;
+						const distance = Math.abs(x - y);
+						for (let i = 0; i <= distance; i++) {
+							this.memory[this.I + i] = this.V[x + i * step] ?? 0;
+						}
+						this.pc += 2;
+						logger.info("5XY2 Saves V" + x + "..V" + y + " to memory");
+						break;
+					}
+					// 5XY3 从 I 开始的内存恢复 VX..VY（XO-CHIP）
+					case 0x0003: {
+						const step = x <= y ? 1 : -1;
+						const distance = Math.abs(x - y);
+						for (let i = 0; i <= distance; i++) {
+							this.V[x + i * step] = this.memory[this.I + i] ?? 0;
+						}
+						this.pc += 2;
+						logger.info("5XY3 Loads V" + x + "..V" + y + " from memory");
+						break;
+					}
+					default: {
+						throw new Error("Unsupported Opcode! 0x5000");
+					}
 				}
 				break;
 			}
@@ -393,7 +431,7 @@ export class Chip {
 						const x = (opcode & 0x0F00) >> 8;
 						const y = (opcode & 0x00F0) >> 4;
 						if (this.V[x] !== this.V[y]) {
-							this.pc += 4;
+							this.skipInstruction();
 						} else {
 							this.pc += 2;
 						}
@@ -437,6 +475,7 @@ export class Chip {
 				break;
 			}
 			// DXYN 在坐标 (VX, VY) 处绘制一个 sprite；N=0 时绘制 16×16（SCHIP）
+			// XO-CHIP：按 planeMask 同时绘制选中的 1–2 个平面，第二个平面数据紧随其后
 			case 0xD000: {
 				const xd = (opcode & 0x0F00) >> 8;
 				const vxd = this.V[xd] ?? 0;
@@ -449,28 +488,38 @@ export class Chip {
 				const bytesPerRow = is16 ? 2 : 1;
 				this.V[0xF] = 0;
 
-				for (let spriteY = 0; spriteY < spriteHeight; spriteY++) {
-					for (let spriteX = 0; spriteX < spriteWidth; spriteX++) {
-						const byte = this.memory[this.I + spriteY * bytesPerRow + (spriteX >> 3)] ?? 0;
-						const bit = 0x80 >> (spriteX & 7);
-						if ((byte & bit) === 0) continue;
+				let dataOffset = 0;
+				for (let layer = 0; layer < 2; layer++) {
+					if ((this.planeMask & (1 << layer)) === 0) continue;
+					const plane = this.planes[layer]!;
+					for (let spriteY = 0; spriteY < spriteHeight; spriteY++) {
+						for (let spriteX = 0; spriteX < spriteWidth; spriteX++) {
+							const byte = this.memory[this.I + dataOffset + spriteY * bytesPerRow + (spriteX >> 3)] ?? 0;
+							const bit = 0x80 >> (spriteX & 7);
+							if ((byte & bit) === 0) continue;
 
-						let totalX = vxd + spriteX;
-						let totalY = vyd + spriteY;
-						if (this.quirks.clipSprites) {
-							if (totalX >= this.width || totalY >= this.height) continue;
-						} else {
-							totalX %= this.width;
-							totalY %= this.height;
-						}
+							let totalX = vxd + spriteX;
+							let totalY = vyd + spriteY;
+							if (this.quirks.clipSprites) {
+								if (totalX >= this.width || totalY >= this.height) continue;
+							} else {
+								totalX %= this.width;
+								totalY %= this.height;
+							}
 
-						const index = totalY * this.width + totalX;
-						if (this.display[index] === 1) {
-							this.V[0xF] = 1;
+							const index = totalY * this.width + totalX;
+							if (plane[index] === 1) {
+								plane[index] = 0;
+								this.V[0xF] = 1;
+							} else {
+								plane[index] = 1;
+							}
 						}
-						this.display[index] ^= 1;
 					}
+					dataOffset += spriteHeight * bytesPerRow;
 				}
+
+				this.refreshDisplay();
 				this.pc += 2;
 				this.needRedraw = true;
 				logger.info("DXYN Draws a sprite at coordinate (" + vxd + "," + vyd + ")");
@@ -484,7 +533,7 @@ export class Chip {
 						const x = (opcode & 0x0F00) >> 8;
 						const key = this.V[x] ?? 0;
 						if (this.keys[key] === 1) {
-							this.pc += 4;
+							this.skipInstruction();
 							logger.info("ENNN Skips the next instruction if the key stored in V[" + x + "] is pressed");
 						} else {
 							this.pc += 2;
@@ -496,7 +545,7 @@ export class Chip {
 						const x = (opcode & 0x0F00) >> 8;
 						const key = this.V[x] ?? 0;
 						if (this.keys[key] === 0) {
-							this.pc += 4;
+							this.skipInstruction();
 							logger.info("EXA1 Skips the next instruction if the key stored in V[" + x + "] is not pressed");
 						} else {
 							this.pc += 2;
@@ -512,6 +561,22 @@ export class Chip {
 			// FNNN
 			case 0xF000: {
 				switch (opcode & 0x00FF) {
+					// F000 NNNN 将 16 位立即数装入 I（XO-CHIP）
+					case 0x0000: {
+						const high = this.memory[this.pc + 2] ?? 0;
+						const low = this.memory[this.pc + 3] ?? 0;
+						this.I = (high << 8) | low;
+						this.pc += 4;
+						logger.info("F000 Sets I to 0x" + this.I.toString(16).toUpperCase());
+						break;
+					}
+					// FN01 以位掩码选择绘制平面（XO-CHIP）
+					case 0x0001: {
+						this.planeMask = ((opcode & 0x0F00) >> 8) & 0x3;
+						this.pc += 2;
+						logger.info("FN01 Selects drawing plane mask " + this.planeMask);
+						break;
+					}
 					// FX07 将 VX 设置为延迟计时器的值
 					case 0x0007: {
 						const x = (opcode & 0x0F00) >> 8;
@@ -561,7 +626,7 @@ export class Chip {
 					// FX1E 将 VX 加到 I
 					case 0x001E: {
 						const x = (opcode & 0x0F00) >> 8;
-						this.I = this.I + this.V[x]!;
+						this.I = (this.I + this.V[x]!) & 0xFFFF;
 						this.pc += 2;
 						break;
 					}
@@ -585,7 +650,7 @@ export class Chip {
 						for (let i = 0; i <= x; i++) {
 							this.memory[this.I + i] = this.V[i]!;
 						}
-						if (this.quirks.memoryIncrement) this.I += x + 1;
+						if (this.quirks.memoryIncrement) this.I = (this.I + x + 1) & 0xFFFF;
 						this.pc += 2;
 						logger.info("FX55 Stores from V0 to VX (including VX) in memory, starting at address I.");
 						break;
@@ -596,7 +661,7 @@ export class Chip {
 						for (let i = 0; i <= x; i++) {
 							this.V[i] = this.memory[this.I + i]!;
 						}
-						if (this.quirks.memoryIncrement) this.I += x + 1;
+						if (this.quirks.memoryIncrement) this.I = (this.I + x + 1) & 0xFFFF;
 						this.pc += 2;
 						logger.info("FX65 Fills from V[0] to V[" + x + "] with values from memory[0x" + (this.I & 0xFFF).toString(16).toUpperCase() + "]");
 						break;
@@ -616,43 +681,72 @@ export class Chip {
 
 	}
 
+	/** 跳过下一条指令；XO-CHIP 的 F000 是 4 字节宽指令，需要整体跳过。 */
+	private skipInstruction(): void {
+		const high = this.memory[this.pc + 2] ?? 0;
+		const low = this.memory[this.pc + 3] ?? 0;
+		const next = (high << 8) | low;
+		this.pc += next === 0xF000 ? 6 : 4;
+	}
+
+	private refreshDisplay(): void {
+		for (let i = 0; i < this.display.length; i++) {
+			this.display[i] = (this.planes[0]![i] ?? 0) | ((this.planes[1]![i] ?? 0) << 1);
+		}
+	}
+
 	private scrollDown(amount: number): void {
 		const n = Math.max(0, Math.min(amount, this.height));
 		if (n === 0) return;
-		for (let y = this.height - 1; y >= n; y--) {
-			for (let x = 0; x < this.width; x++) {
-				this.display[y * this.width + x] = this.display[(y - n) * this.width + x] ?? 0;
+		for (let layer = 0; layer < 2; layer++) {
+			if ((this.planeMask & (1 << layer)) === 0) continue;
+			const plane = this.planes[layer]!;
+			for (let y = this.height - 1; y >= n; y--) {
+				for (let x = 0; x < this.width; x++) {
+					plane[y * this.width + x] = plane[(y - n) * this.width + x] ?? 0;
+				}
+			}
+			for (let y = 0; y < n; y++) {
+				for (let x = 0; x < this.width; x++) {
+					plane[y * this.width + x] = 0;
+				}
 			}
 		}
-		for (let y = 0; y < n; y++) {
-			for (let x = 0; x < this.width; x++) {
-				this.display[y * this.width + x] = 0;
-			}
-		}
+		this.refreshDisplay();
 		this.needRedraw = true;
 	}
 
 	private scrollRight(): void {
-		for (let y = 0; y < this.height; y++) {
-			for (let x = this.width - 1; x >= 4; x--) {
-				this.display[y * this.width + x] = this.display[y * this.width + x - 4] ?? 0;
-			}
-			for (let x = 0; x < 4; x++) {
-				this.display[y * this.width + x] = 0;
+		for (let layer = 0; layer < 2; layer++) {
+			if ((this.planeMask & (1 << layer)) === 0) continue;
+			const plane = this.planes[layer]!;
+			for (let y = 0; y < this.height; y++) {
+				for (let x = this.width - 1; x >= 4; x--) {
+					plane[y * this.width + x] = plane[y * this.width + x - 4] ?? 0;
+				}
+				for (let x = 0; x < 4; x++) {
+					plane[y * this.width + x] = 0;
+				}
 			}
 		}
+		this.refreshDisplay();
 		this.needRedraw = true;
 	}
 
 	private scrollLeft(): void {
-		for (let y = 0; y < this.height; y++) {
-			for (let x = 0; x < this.width - 4; x++) {
-				this.display[y * this.width + x] = this.display[y * this.width + x + 4] ?? 0;
-			}
-			for (let x = this.width - 4; x < this.width; x++) {
-				this.display[y * this.width + x] = 0;
+		for (let layer = 0; layer < 2; layer++) {
+			if ((this.planeMask & (1 << layer)) === 0) continue;
+			const plane = this.planes[layer]!;
+			for (let y = 0; y < this.height; y++) {
+				for (let x = 0; x < this.width - 4; x++) {
+					plane[y * this.width + x] = plane[y * this.width + x + 4] ?? 0;
+				}
+				for (let x = this.width - 4; x < this.width; x++) {
+					plane[y * this.width + x] = 0;
+				}
 			}
 		}
+		this.refreshDisplay();
 		this.needRedraw = true;
 	}
 
@@ -671,6 +765,7 @@ export class Chip {
 			display: Array.from(this.display),
 			highResolution: this.highResolution,
 			halted: this.halted,
+			planeMask: this.planeMask,
 			needRedraw: this.needRedraw,
 		};
 	}
@@ -679,16 +774,17 @@ export class Chip {
 	 * 从存档恢复状态。会校验数组长度与数值范围；恢复后强制重绘。
 	 */
 	public loadState(state: ChipState): void {
-		if (!state || (state.version !== 1 && state.version !== CHIP8_STATE_VERSION)) {
+		if (!state || !Number.isInteger(state.version) || state.version < 1 || state.version > CHIP8_STATE_VERSION) {
 			throw new RangeError(`Unsupported state version: ${String(state?.version)}`);
 		}
+		const memoryLength = state.version >= 3 ? 65536 : 4096;
 		const highResolution = state.version >= 2 && state.highResolution === true;
 		const displayLength = highResolution ? 128 * 64 : 64 * 32;
-		assertBytes(state.memory, this.memory.length, "memory");
+		assertBytes(state.memory, memoryLength, "memory");
 		assertBytes(state.v, this.V.length, "v");
 		assertBytes(state.display, displayLength, "display");
-		assertInt(state.i, 0, 0xFFF, "i");
-		assertInt(state.pc, 0, 0xFFF, "pc");
+		assertInt(state.i, 0, 0xFFFF, "i");
+		assertInt(state.pc, 0, 0xFFFF, "pc");
 		assertInt(state.sp, 0, this.stack.length, "sp");
 		assertInt(state.delayTimer, 0, 0xFF, "delayTimer");
 		assertInt(state.soundTimer, 0, 0xFF, "soundTimer");
@@ -704,6 +800,7 @@ export class Chip {
 			this.soundActive = false;
 		}
 
+		this.memory.fill(0);
 		this.memory.set(state.memory);
 		this.V.set(state.v);
 		this.I = state.i;
@@ -714,7 +811,16 @@ export class Chip {
 		this.sound_timer = state.soundTimer;
 		this.setHighResolution(highResolution);
 		this.display.set(state.display);
+		this.planes[0]!.fill(0);
+		this.planes[1]!.fill(0);
+		for (let i = 0; i < this.display.length; i++) {
+			this.planes[0]![i] = (this.display[i] ?? 0) & 1;
+			this.planes[1]![i] = ((this.display[i] ?? 0) >> 1) & 1;
+		}
 		this.halted = state.version >= 2 && state.halted === true;
+		this.planeMask = state.version >= 3 && Number.isInteger(state.planeMask)
+			? (state.planeMask & 0x3)
+			: 1;
 		// 无论存档里的标记如何，恢复后都必须让宿主重绘
 		this.needRedraw = true;
 	}
@@ -762,12 +868,19 @@ export class Chip {
 		this.highResolution = high;
 		this.width = high ? 128 : 64;
 		this.height = high ? 64 : 32;
-		this.display = new Uint8Array(this.width * this.height);
+		const size = this.width * this.height;
+		this.display = new Uint8Array(size);
+		this.planes = [new Uint8Array(size), new Uint8Array(size)];
 		this.needRedraw = true;
 	}
 
 	public isHighResolution(): boolean {
 		return this.highResolution;
+	}
+
+	/** 当前 XO-CHIP 绘制平面位掩码（bit0/bit1）。 */
+	public getPlaneMask(): number {
+		return this.planeMask;
 	}
 
 	public getWidth(): number {

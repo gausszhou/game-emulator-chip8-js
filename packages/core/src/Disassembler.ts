@@ -11,7 +11,7 @@ function vy(opcode: number): string {
 }
 
 /** 把一条 16 位 CHIP-8 指令格式化为可读的反汇编文本。 */
-export function disassemble(opcode: number): string {
+export function disassemble(opcode: number, operand?: number): string {
     const nnn = opcode & 0x0FFF;
     const nn = opcode & 0x00FF;
     const n = opcode & 0x000F;
@@ -35,7 +35,13 @@ export function disassemble(opcode: number): string {
         case 0x2000: return `CALL 0x${hex(nnn, 3)}`;
         case 0x3000: return `SE ${vx(opcode)}, 0x${hex(nn, 2)}`;
         case 0x4000: return `SNE ${vx(opcode)}, 0x${hex(nn, 2)}`;
-        case 0x5000: return n === 0 ? `SE ${vx(opcode)}, ${vy(opcode)}` : `DW 0x${hex(opcode, 4)}`;
+        case 0x5000:
+            switch (n) {
+                case 0x0: return `SE ${vx(opcode)}, ${vy(opcode)}`;
+                case 0x2: return `SAVE ${vx(opcode)}..${vy(opcode)}`;
+                case 0x3: return `LOAD ${vx(opcode)}..${vy(opcode)}`;
+                default: return `DW 0x${hex(opcode, 4)}`;
+            }
         case 0x6000: return `LD ${vx(opcode)}, 0x${hex(nn, 2)}`;
         case 0x7000: return `ADD ${vx(opcode)}, 0x${hex(nn, 2)}`;
         case 0x8000:
@@ -64,6 +70,8 @@ export function disassemble(opcode: number): string {
             }
         case 0xF000:
             switch (nn) {
+                case 0x00: return operand === undefined ? "LD I, LONG" : `LD I, 0x${hex(operand, 4)}`;
+                case 0x01: return `PLANE ${(opcode >> 8) & 0x3}`;
                 case 0x07: return `LD ${vx(opcode)}, DT`;
                 case 0x0A: return `LD ${vx(opcode)}, K`;
                 case 0x15: return `LD DT, ${vx(opcode)}`;

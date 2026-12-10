@@ -1,3 +1,5 @@
+const PALETTE = ["#000000", "#FFFFFF", "#FFCC00", "#FF6600"];
+
 export class Screen {
     private canvas: HTMLCanvasElement;
     private ctx: CanvasRenderingContext2D;
@@ -48,11 +50,7 @@ export class Screen {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         // 绘制像素
         for (let i = 0; i < display.length; i++) {
-            if (display[i] === 0) {
-                this.ctx.fillStyle = "#000000"; // 黑色
-            } else {
-                this.ctx.fillStyle = "#FFFFFF"; // 白色
-            }
+            this.ctx.fillStyle = PALETTE[(display[i] ?? 0) & 0x3] ?? PALETTE[0]!;
 
             const x = (i % this.width) * this.pixelSize;
             const y = Math.floor(i / this.width) * this.pixelSize;

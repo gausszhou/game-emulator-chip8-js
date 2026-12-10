@@ -46,7 +46,10 @@ export class DisassemblyPanel {
             textNode.classList.add("disasm-text");
             if (address + 1 < memory.length) {
                 const opcode = ((memory[address] ?? 0) << 8) | (memory[address + 1] ?? 0);
-                textNode.textContent = disassemble(opcode);
+                const operand = address + 3 < memory.length
+                    ? ((memory[address + 2] ?? 0) << 8) | (memory[address + 3] ?? 0)
+                    : undefined;
+                textNode.textContent = disassemble(opcode, operand);
             } else {
                 textNode.textContent = "----";
             }

@@ -54,7 +54,7 @@ describe("Chip.loadRom", () => {
 
     it("拒绝超过内存上限的 ROM", () => {
         const chip = new Chip();
-        expect(() => chip.loadRom(new Uint8Array(4096 - 0x200 + 1))).toThrow(RangeError);
+        expect(() => chip.loadRom(new Uint8Array(65536 - 0x200 + 1))).toThrow(RangeError);
     });
 });
 
