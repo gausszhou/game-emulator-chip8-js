@@ -1,7 +1,7 @@
 {
     "name": "@game-emulator/chip8-core",
     "private": true,
-    "version": "0.0.2",
+    "version": "0.0.3",
     "type": "module",
     "description": "CHIP-8 CPU core (memory, opcodes, display buffer), DOM-free",
     "exports": {

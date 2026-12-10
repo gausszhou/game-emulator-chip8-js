@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [0.0.3] - 2026-12-10
+
 ### Added
 
 - 迁移为 pnpm workspace：`apps/web` 与 `packages/core`，公共依赖版本集中在 pnpm catalog 管理。
@@ -69,6 +71,7 @@
 
 - 重构 `Emulator` / `Screen`，移除未使用的 App 组件。
 
-[Unreleased]: https://github.com/gausszhou/game-emulator-chip8-js/compare/v0.0.2...HEAD
+[Unreleased]: https://github.com/gausszhou/game-emulator-chip8-js/compare/v0.0.3...HEAD
+[0.0.3]: https://github.com/gausszhou/game-emulator-chip8-js/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/gausszhou/game-emulator-chip8-js/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/gausszhou/game-emulator-chip8-js/releases/tag/v0.0.1
