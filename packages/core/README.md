@@ -145,6 +145,7 @@ pnpm --filter @game-emulator/chip8-core test:watch
 - [opcodes.test.ts](./test/opcodes.test.ts)：35 条标准指令逐条覆盖；
 - [roms.test.ts](./test/roms.test.ts)：三个内置 ROM 运行 5000 条指令后的显存快照；
 - [state.test.ts](./test/state.test.ts)：状态导出/恢复与非法存档校验；
-- [disassembler.test.ts](./test/disassembler.test.ts)：反汇编格式与未知操作码回退。
+- [disassembler.test.ts](./test/disassembler.test.ts)：反汇编格式与未知操作码回退；
+- [compat.test.ts](./test/compat.test.ts)：两个公共测试 ROM 的兼容性与画面快照。
 
-当前共 70 个用例。
+当前共 72 个用例。

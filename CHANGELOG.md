@@ -12,6 +12,7 @@
 - 核心包新增 `disassemble()` 与 `getMemory()`；Web 端新增反汇编视图和断点，命中后自动暂停。
 - Web 端新增音量、静音与波形选择，声音持续到 sound timer 归零，设置写入 `localStorage`。
 - Web 端新增全屏模式（隐藏工具栏、保留退出按钮）与 900px 以下的纵向响应式布局。
+- 核心包新增公共测试 ROM fixtures（corax89 MIT、metteo Apache-2.0）与兼容性画面快照回归。
 
 ## [0.0.3] - 2026-12-10
 
