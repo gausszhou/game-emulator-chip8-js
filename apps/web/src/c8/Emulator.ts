@@ -6,6 +6,7 @@ import { Keyboard } from "./device/Keyboard";
 import { DebugUI } from "./ui/DebugUI";
 import { RomPicker } from "./ui/RomPicker";
 import { SpeedPicker, SPEEDS, type SpeedOption } from "./ui/SpeedPicker";
+import { Controls } from "./ui/Controls";
 import { ROMS, type RomOption } from "./roms";
 
 export class Emulator {
@@ -15,6 +16,7 @@ export class Emulator {
     private screen: Screen;
     private keyboard: Keyboard;
     private romPicker: RomPicker;
+    private controls: Controls;
     private debugUI: DebugUI;
     private isRunning: boolean = false;
     /** 当前已加载的 ROM */
@@ -25,6 +27,10 @@ export class Emulator {
     private cyclesPerFrame: number = 10;
     /** 上一次推进 60 Hz 定时器的时间戳 */
     private lastTimerAt = 0;
+    /** 暂停时不执行指令、不推进定时器 */
+    private paused = false;
+    /** 当前 ROM 的原始字节，用于重置时离线重新装载 */
+    private romBytes: Uint8Array | null = null;
 
     constructor(container: HTMLElement) {
         this.audio = new Audio();
@@ -62,6 +68,13 @@ export class Emulator {
         const speedPicker = new SpeedPicker(SPEEDS, "600", (option) => this.setSpeed(option));
         $head.appendChild(speedPicker.container);
 
+        this.controls = new Controls({
+            togglePause: () => this.togglePause(),
+            step: () => this.step(),
+            reset: () => this.reset(),
+        });
+        $head.appendChild(this.controls.container);
+
         this.debugUI = new DebugUI(this.chip8);
         $head.appendChild(this.debugUI.container);
     }
@@ -78,7 +91,9 @@ export class Emulator {
             }
 
             const frameStart = performance.now();
-            this.tick();
+            if (!this.paused) {
+                this.tick();
+            }
             await this.sleep(Math.max(0, 1000 / 60 - (performance.now() - frameStart)));
         }
     }
@@ -111,7 +126,8 @@ export class Emulator {
         if (!response.ok) {
             throw new Error(`Failed to load ROM: ${url} (HTTP ${response.status})`);
         }
-        this.chip8.loadRom(new Uint8Array(await response.arrayBuffer()));
+        this.romBytes = new Uint8Array(await response.arrayBuffer());
+        this.chip8.loadRom(this.romBytes);
         this.currentRom = rom;
 
         // 新 ROM 的显存是空的，立即清屏并复位调试信息
@@ -123,6 +139,45 @@ export class Emulator {
 
     private setSpeed(option: SpeedOption): void {
         this.cyclesPerFrame = option.cyclesPerFrame;
+    }
+
+    /** 暂停/继续；继续时重置定时器基准，避免把暂停期间的时间补进来 */
+    public togglePause(): void {
+        this.paused = !this.paused;
+        this.controls.setPaused(this.paused);
+        if (!this.paused) {
+            this.lastTimerAt = performance.now();
+        }
+    }
+
+    /** 暂停并执行一条指令；单步不推进 60 Hz 定时器 */
+    public step(): void {
+        if (!this.paused) {
+            this.paused = true;
+            this.controls.setPaused(true);
+        }
+
+        this.chip8.setKeyBuffer(this.keyboard.getKeyBuffer());
+        this.chip8.run();
+        if (this.chip8.isNeedRedraw()) {
+            this.screen.render(this.chip8.getFrameBuffer());
+            this.chip8.removeDrawFlag();
+        }
+        this.debugUI.update();
+    }
+
+    /** 用缓存的 ROM 字节重新装载当前 ROM，不重新发起网络请求 */
+    public reset(): void {
+        if (!this.romBytes) {
+            return;
+        }
+
+        this.chip8.loadRom(this.romBytes);
+        this.keyboard.clearKeyBuffer();
+        this.screen.render(this.chip8.getFrameBuffer());
+        this.chip8.removeDrawFlag();
+        this.debugUI.reset();
+        this.lastTimerAt = performance.now();
     }
 
     /** 一帧：先按 60 Hz 推进定时器，再执行本帧的指令并重绘 */
