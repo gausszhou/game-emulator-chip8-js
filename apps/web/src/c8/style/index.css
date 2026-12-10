@@ -92,3 +92,9 @@
     padding: 2px 10px;
     cursor: pointer;
 }
+
+.rom-source {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    opacity: 0.8;
+}

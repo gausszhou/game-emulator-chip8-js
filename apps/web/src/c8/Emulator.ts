@@ -9,6 +9,29 @@ import { SpeedPicker, SPEEDS, type SpeedOption } from "./ui/SpeedPicker";
 import { Controls } from "./ui/Controls";
 import { ROMS, type RomOption } from "./roms";
 
+type StoredRom =
+    | { kind: "builtin"; id: string }
+    | { kind: "local"; name: string; data: string };
+
+const STORAGE_KEY = "chip8:last-rom";
+
+function bytesToBase64(bytes: Uint8Array): string {
+    let binary = "";
+    for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+    }
+    return btoa(binary);
+}
+
+function base64ToBytes(data: string): Uint8Array {
+    const binary = atob(data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+}
+
 export class Emulator {
     private container: HTMLElement;
     private chip8: Chip;
@@ -31,9 +54,16 @@ export class Emulator {
     private paused = false;
     /** 当前 ROM 的原始字节，用于重置时离线重新装载 */
     private romBytes: Uint8Array | null = null;
+    /** 当前运行的是本地导入的 ROM 时，记录文件名 */
+    private localName: string | null = null;
+    /** 当前 ROM 来源提示 */
+    private sourceLabel: HTMLElement;
+    /** 本地 ROM 文件选择器 */
+    private fileInput: HTMLInputElement;
 
     constructor(container: HTMLElement) {
         this.audio = new Audio();
+        this.currentRom = this.readSavedBuiltin() ?? ROMS[0];
 
         const $head = document.createElement("div");
         $head.classList.add("c8-head");
@@ -59,11 +89,40 @@ export class Emulator {
         this.container = container;
         this.container.appendChild(box);
 
+        this.sourceLabel = document.createElement("div");
+        this.sourceLabel.classList.add("rom-source");
+        this.fileInput = document.createElement("input");
+        this.fileInput.type = "file";
+        this.fileInput.accept = ".c8,application/octet-stream";
+        this.fileInput.hidden = true;
+        this.fileInput.addEventListener("change", () => {
+            const file = this.fileInput.files?.[0];
+            this.fileInput.value = "";
+            if (file) {
+                void this.importFile(file);
+            }
+        });
+        box.append(this.fileInput);
+
+        for (const eventName of ["dragenter", "dragover"]) {
+            box.addEventListener(eventName, (event) => {
+                event.preventDefault();
+            });
+        }
+        box.addEventListener("drop", (event) => {
+            event.preventDefault();
+            const file = event.dataTransfer?.files[0];
+            if (file) {
+                void this.importFile(file);
+            }
+        });
+
         this.chip8 = new Chip();
         this.chip8.linkAudio(this.audio);
 
         this.romPicker = new RomPicker(ROMS, this.currentRom.id, (rom) => this.selectRom(rom));
         $head.appendChild(this.romPicker.container);
+        $head.appendChild(this.sourceLabel);
 
         const speedPicker = new SpeedPicker(SPEEDS, "600", (option) => this.setSpeed(option));
         $head.appendChild(speedPicker.container);
@@ -72,6 +131,7 @@ export class Emulator {
             togglePause: () => this.togglePause(),
             step: () => this.step(),
             reset: () => this.reset(),
+            importRom: () => this.fileInput.click(),
         });
         $head.appendChild(this.controls.container);
 
@@ -80,7 +140,7 @@ export class Emulator {
     }
 
     public async run(): Promise<void> {
-        await this.loadRom(this.currentRom);
+        await this.loadInitialRom();
         this.isRunning = true;
         this.lastTimerAt = performance.now();
         while (this.isRunning) {
@@ -104,7 +164,7 @@ export class Emulator {
 
     /** 用户选择 ROM：交给执行循环在下一帧装载 */
     private selectRom(rom: RomOption): void {
-        if (rom.id === this.currentRom.id) {
+        if (rom.id === this.currentRom.id && this.localName === null) {
             return;
         }
         this.pendingRom = rom;
@@ -115,8 +175,8 @@ export class Emulator {
             await this.loadRom(rom);
         } catch (error) {
             console.error(`Failed to load ROM "${rom.id}"`, error);
-            // 加载失败时把下拉框回滚到当前 ROM
-            this.romPicker.sync(this.currentRom.id);
+            // 加载失败时把来源提示与下拉框恢复到仍在运行的 ROM
+            this.updateSourceLabel();
         }
     }
 
@@ -126,15 +186,103 @@ export class Emulator {
         if (!response.ok) {
             throw new Error(`Failed to load ROM: ${url} (HTTP ${response.status})`);
         }
-        this.romBytes = new Uint8Array(await response.arrayBuffer());
-        this.chip8.loadRom(this.romBytes);
+        const bytes = new Uint8Array(await response.arrayBuffer());
         this.currentRom = rom;
+        this.applyRomBytes(bytes, null);
+        this.saveBuiltin(rom.id);
+    }
 
-        // 新 ROM 的显存是空的，立即清屏并复位调试信息
+    /** 读取本地文件并装载；大小与操作码错误交给核心和界面处理 */
+    private async importFile(file: File): Promise<void> {
+        try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            this.applyRomBytes(bytes, file.name);
+            this.saveLocal(file.name, bytes);
+            this.pendingRom = null;
+        } catch (error) {
+            console.error(`Failed to import ROM "${file.name}"`, error);
+            this.sourceLabel.textContent = `无法导入：${file.name}`;
+        }
+    }
+
+    /** 应用一段 ROM 字节（内置或本地），并同步缓存、画面与调试信息 */
+    private applyRomBytes(bytes: Uint8Array, localName: string | null): void {
+        this.chip8.loadRom(bytes);
+        this.romBytes = bytes;
+        this.localName = localName;
+
         this.keyboard.clearKeyBuffer();
         this.screen.render(this.chip8.getFrameBuffer());
         this.chip8.removeDrawFlag();
         this.debugUI.reset();
+        this.lastTimerAt = performance.now();
+        this.updateSourceLabel();
+    }
+
+    private updateSourceLabel(): void {
+        this.sourceLabel.textContent = this.localName
+            ? `当前：本地 ${this.localName}`
+            : `当前：${this.currentRom.name}`;
+        if (this.localName) {
+            this.romPicker.setLocal(this.localName);
+        } else {
+            this.romPicker.sync(this.currentRom.id);
+        }
+    }
+
+    private async loadInitialRom(): Promise<void> {
+        const saved = this.readStoredRom();
+        if (saved?.kind === "local") {
+            try {
+                this.applyRomBytes(base64ToBytes(saved.data), saved.name);
+                return;
+            } catch (error) {
+                console.error("Failed to restore local ROM", error);
+            }
+        }
+        await this.loadRom(this.currentRom);
+    }
+
+    private readStoredRom(): StoredRom | null {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return null;
+            const value: unknown = JSON.parse(raw);
+            if (typeof value !== "object" || value === null) return null;
+            const record = value as Record<string, unknown>;
+            if (record.kind === "builtin" && typeof record.id === "string") {
+                return { kind: "builtin", id: record.id };
+            }
+            if (record.kind === "local" && typeof record.name === "string" && typeof record.data === "string") {
+                return { kind: "local", name: record.name, data: record.data };
+            }
+        } catch {
+            // localStorage 不可用或内容损坏时回退到默认 ROM
+        }
+        return null;
+    }
+
+    private readSavedBuiltin(): RomOption | null {
+        const saved = this.readStoredRom();
+        if (saved?.kind !== "builtin") return null;
+        return ROMS.find((rom) => rom.id === saved.id) ?? null;
+    }
+
+    private saveBuiltin(id: string): void {
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ kind: "builtin", id } satisfies StoredRom));
+        } catch {
+            // 忽略存储失败，ROM 仍可正常使用
+        }
+    }
+
+    private saveLocal(name: string, bytes: Uint8Array): void {
+        try {
+            const data = bytesToBase64(bytes);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ kind: "local", name, data } satisfies StoredRom));
+        } catch {
+            // 忽略存储失败，ROM 仍可正常使用
+        }
     }
 
     private setSpeed(option: SpeedOption): void {
@@ -178,6 +326,7 @@ export class Emulator {
         this.chip8.removeDrawFlag();
         this.debugUI.reset();
         this.lastTimerAt = performance.now();
+        this.updateSourceLabel();
     }
 
     /** 一帧：先按 60 Hz 推进定时器，再执行本帧的指令并重绘 */

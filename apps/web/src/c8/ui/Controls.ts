@@ -2,6 +2,7 @@ export interface ControlHandlers {
     togglePause: () => void;
     step: () => void;
     reset: () => void;
+    importRom: () => void;
 }
 
 /** 暂停 / 继续、单步与重置控制 */
@@ -16,8 +17,9 @@ export class Controls {
         this.pauseButton = this.button("暂停", "暂停或继续执行", () => handlers.togglePause());
         const stepButton = this.button("单步", "暂停并执行一条指令", () => handlers.step());
         const resetButton = this.button("重置", "重新装载当前 ROM", () => handlers.reset());
+        const importButton = this.button("导入", "导入本地 .c8 ROM", () => handlers.importRom());
 
-        this.container.append(this.pauseButton, stepButton, resetButton);
+        this.container.append(this.pauseButton, stepButton, resetButton, importButton);
     }
 
     public setPaused(paused: boolean): void {

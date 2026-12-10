@@ -4,6 +4,7 @@ import type { RomOption } from "../roms";
 export class RomPicker {
     public readonly container: HTMLElement;
     private readonly select: HTMLSelectElement;
+    private localOption: HTMLOptionElement | null = null;
 
     constructor(roms: readonly RomOption[], selectedId: string, onSelect: (rom: RomOption) => void) {
         this.container = document.createElement("label");
@@ -27,6 +28,9 @@ export class RomPicker {
         }
 
         this.select.addEventListener("change", () => {
+            if (this.select.value === "__local__") {
+                return;
+            }
             const rom = roms.find((item) => item.id === this.select.value);
             if (rom) {
                 onSelect(rom);
@@ -36,8 +40,26 @@ export class RomPicker {
         this.container.append(label, this.select);
     }
 
-    /** 同步下拉框显示（例如加载失败时回滚） */
+    /** 同步下拉框显示（例如加载失败时回滚），并移除本地 ROM 选项 */
     public sync(id: string): void {
+        this.clearLocal();
         this.select.value = id;
+    }
+
+    /** 显示并选中当前本地导入的 ROM */
+    public setLocal(name: string): void {
+        this.clearLocal();
+        this.localOption = document.createElement("option");
+        this.localOption.value = "__local__";
+        this.localOption.textContent = `本地：${name}`;
+        this.select.appendChild(this.localOption);
+        this.select.value = "__local__";
+    }
+
+    private clearLocal(): void {
+        if (this.localOption) {
+            this.localOption.remove();
+            this.localOption = null;
+        }
     }
 }
