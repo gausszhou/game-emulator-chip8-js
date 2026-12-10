@@ -145,8 +145,8 @@ A 0 B F
 
 ## 本项目结构
 
-- [核心 `@gaussemu/chip8-core`](./packages/chip8-core/README.md)：纯状态机，不依赖 DOM / 网络，ROM 以 `Uint8Array` 注入。
-- [浏览器宿主 `@gaussemu/chip8-web`](./apps/web/README.md)：执行循环、Canvas、键盘、Web Audio、ROM 选择与调试面板。
+- [核心 `@game-emulator/chip8-core`](./packages/chip8-core/README.md)：纯状态机，不依赖 DOM / 网络，ROM 以 `Uint8Array` 注入。
+- [浏览器宿主 `@game-emulator/chip8-web`](./apps/web/README.md)：执行循环、Canvas、键盘、Web Audio、ROM 选择与调试面板。
 - 边界决策见 [ADR 0001](./docs/adr/0001-core-host-boundary.md)。
 
 一次典型执行：
@@ -164,7 +164,7 @@ A 0 B F
 
 ```bash
 pnpm test                              # 核心单测（Vitest）
-pnpm --filter @gaussemu/chip8-core test
+pnpm --filter @game-emulator/chip8-core test
 pnpm typecheck
 ```
 

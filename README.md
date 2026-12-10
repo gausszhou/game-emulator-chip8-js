@@ -12,8 +12,8 @@
 
 | 包 | 说明 |
 | --- | --- |
-| [`@gaussemu/chip8-core`](./packages/chip8-core/README.md) | CPU、指令解释、显存、字体；无 DOM 依赖，ROM 由宿主注入 |
-| [`@gaussemu/chip8-web`](./apps/web/README.md) | 执行循环、Canvas、键盘、音频、ROM 选择与调试面板 |
+| [`@game-emulator/chip8-core`](./packages/chip8-core/README.md) | CPU、指令解释、显存、字体；无 DOM 依赖，ROM 由宿主注入 |
+| [`@game-emulator/chip8-web`](./apps/web/README.md) | 执行循环、Canvas、键盘、音频、ROM 选择与调试面板 |
 
 依赖方向 `chip8-web → chip8-core`；核心包直接导出 TypeScript 源码，无构建步骤。
 

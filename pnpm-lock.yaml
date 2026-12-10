@@ -38,7 +38,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@gaussemu/chip8-core':
+      '@game-emulator/chip8-core':
         specifier: workspace:*
         version: link:../../packages/chip8-core
       loglevel:

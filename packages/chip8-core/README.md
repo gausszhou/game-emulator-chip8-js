@@ -1,10 +1,10 @@
-# @gaussemu/chip8-core
+# @game-emulator/chip8-core
 
 与 DOM 无关的 CHIP-8 CPU 核心：4 KB 内存、16 个通用寄存器、16 层调用栈、64×32 单色显存、延迟/声音定时器以及标准指令解释器。ROM 由宿主以 `Uint8Array` 注入，核心不发起网络或文件请求。
 
 ## 在 workspace 中的位置
 
-- 由浏览器宿主 [`@gaussemu/chip8-web`](../../apps/web/README.md) 使用，依赖方向为 `chip8-web → chip8-core`。
+- 由浏览器宿主 [`@game-emulator/chip8-web`](../../apps/web/README.md) 使用，依赖方向为 `chip8-web → chip8-core`。
 - 包直接导出 TypeScript 源码（`exports` 指向 `src/index.ts`），由 Vite / Vitest 直接编译，**没有构建步骤**。
 - 运行时依赖只有 `loglevel`。
 
@@ -15,7 +15,7 @@
 ```json
 {
   "dependencies": {
-    "@gaussemu/chip8-core": "workspace:*"
+    "@game-emulator/chip8-core": "workspace:*"
   }
 }
 ```
@@ -23,7 +23,7 @@
 最小示例：
 
 ```ts
-import { Chip } from "@gaussemu/chip8-core";
+import { Chip } from "@game-emulator/chip8-core";
 
 const chip = new Chip();
 chip.loadRom(new Uint8Array(await (await fetch("/programs/pong2.c8")).arrayBuffer()));
@@ -86,9 +86,9 @@ src/
 ## 开发
 
 ```bash
-pnpm --filter @gaussemu/chip8-core typecheck
-pnpm --filter @gaussemu/chip8-core test        # Vitest，单次
-pnpm --filter @gaussemu/chip8-core test:watch
+pnpm --filter @game-emulator/chip8-core typecheck
+pnpm --filter @game-emulator/chip8-core test        # Vitest，单次
+pnpm --filter @game-emulator/chip8-core test:watch
 ```
 
 单测位于 [test/chip.test.ts](./test/chip.test.ts)，覆盖装载 ROM、算术/移位、绘图与碰撞、清屏、字体、CALL/RET、栈异常、跳转以及 `FX55`/`FX65`/`FX18` 等指令。

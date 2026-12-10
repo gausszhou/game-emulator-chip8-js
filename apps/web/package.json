@@ -1,5 +1,5 @@
 {
-    "name": "@gaussemu/chip8-web",
+    "name": "@game-emulator/chip8-web",
     "private": true,
     "version": "0.0.2",
     "type": "module",
@@ -10,7 +10,7 @@
         "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json"
     },
     "dependencies": {
-        "@gaussemu/chip8-core": "workspace:*",
+        "@game-emulator/chip8-core": "workspace:*",
         "loglevel": "catalog:"
     },
     "devDependencies": {

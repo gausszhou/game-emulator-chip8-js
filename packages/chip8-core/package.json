@@ -1,5 +1,5 @@
 {
-    "name": "@gaussemu/chip8-core",
+    "name": "@game-emulator/chip8-core",
     "private": true,
     "version": "0.0.2",
     "type": "module",

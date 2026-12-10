@@ -1,4 +1,4 @@
-# @gaussemu/chip8-web
+# @game-emulator/chip8-web
 
 CHIP-8 模拟器的浏览器宿主：把核心的显存绘制到 Canvas，把物理键盘与屏幕键盘映射为 CHIP-8 小键盘，用 Web Audio 实现蜂鸣，并提供 ROM 切换与调试面板。
 
@@ -23,8 +23,8 @@ pnpm preview
 只操作本包：
 
 ```bash
-pnpm --filter @gaussemu/chip8-web dev
-pnpm --filter @gaussemu/chip8-web typecheck
+pnpm --filter @game-emulator/chip8-web dev
+pnpm --filter @game-emulator/chip8-web typecheck
 ```
 
 构建输出到仓库根 `dist/`（可用 `VITE_BUILD_DIR` 修改），资源基础路径由 `VITE_BASE_URL` 控制。Vite 会从仓库根加载 `.env`（`envDir` 也指向仓库根），与 `shells/*.sh` 的部署流程保持一致。
@@ -86,6 +86,6 @@ CHIP-8 的延迟/声音定时器按指令递减，因此游戏速度由这个循
 
 ## 依赖
 
-- `@gaussemu/chip8-core`（`workspace:*`）：CPU 与显存
+- `@game-emulator/chip8-core`（`workspace:*`）：CPU 与显存
 - `loglevel`：日志
 - 开发依赖：Vite、dotenv、TypeScript、`@types/node`

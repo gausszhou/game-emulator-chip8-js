@@ -1,4 +1,4 @@
-import type { Chip } from "@gaussemu/chip8-core";
+import type { Chip } from "@game-emulator/chip8-core";
 
 function toHex(value: number): string {
     return value.toString(16).padStart(2, "0").toUpperCase();

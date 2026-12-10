@@ -1,5 +1,5 @@
 import "./style/index.css";
-import { Chip } from "@gaussemu/chip8-core";
+import { Chip } from "@game-emulator/chip8-core";
 import { Audio } from "./device/Audio";
 import { Screen } from "./device/Screen";
 import { Keyboard } from "./device/Keyboard";

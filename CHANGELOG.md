@@ -20,6 +20,7 @@
 - 核心包改为直接导出 TypeScript 源码（`exports` → `src/index.ts`），由 Vite/Vitest 直接编译，无需构建步骤。
 - 构建输出与 `.env` 加载沿用仓库根目录约定，继续支持 `VITE_BASE_URL`、`VITE_BUILD_DIR`。
 - 开发服务器默认端口改为 `9828`。
+- 包作用域由 `@gaussemu/*` 重命名为 `@game-emulator/*`。
 - `8XY6` / `8XYE` 保持原版 CHIP-8 语义：只操作 `VX`，不把 `VY` 移入。
 - 根 README 精简，架构与 API 细节下沉到子包 README 与 [WIKI.md](./WIKI.md)。
 
