@@ -21,7 +21,13 @@ export class Audio {
 
     constructor() {
         if (typeof window !== "undefined") {
-            const AudioContextClass = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+            const AudioContextClass =
+                window.AudioContext ??
+                (
+                    window as unknown as {
+                        webkitAudioContext?: typeof AudioContext;
+                    }
+                ).webkitAudioContext;
             if (AudioContextClass) {
                 this.audioContext = new AudioContextClass();
             }

@@ -23,10 +23,17 @@ describe("quirk 配置", () => {
         expect(chip.getQuirks()).toEqual(DEFAULT_QUIRKS);
 
         chip.setQuirks({ clipSprites: true });
-        expect(chip.getQuirks()).toEqual({ ...DEFAULT_QUIRKS, clipSprites: true });
+        expect(chip.getQuirks()).toEqual({
+            ...DEFAULT_QUIRKS,
+            clipSprites: true,
+        });
 
         chip.setQuirks({ vfReset: true });
-        expect(chip.getQuirks()).toEqual({ ...DEFAULT_QUIRKS, clipSprites: true, vfReset: true });
+        expect(chip.getQuirks()).toEqual({
+            ...DEFAULT_QUIRKS,
+            clipSprites: true,
+            vfReset: true,
+        });
 
         const copy = chip.getQuirks() as Quirks;
         copy.vfReset = false;
@@ -35,10 +42,14 @@ describe("quirk 配置", () => {
 
     it("vfReset：8XY1/2/3 后把 VF 清零", () => {
         const program = [
-            0x6f, 0x01, // VF = 1
-            0x60, 0x01,
-            0x61, 0x02,
-            0x80, 0x11, // V0 |= V1
+            0x6f,
+            0x01, // VF = 1
+            0x60,
+            0x01,
+            0x61,
+            0x02,
+            0x80,
+            0x11, // V0 |= V1
         ];
         const original = load({}, ...program);
         step(original, 4);
@@ -52,52 +63,35 @@ describe("quirk 配置", () => {
     });
 
     it("shiftUsesVY：8XY6/8XYE 从 VY 取值", () => {
-        const shr = load(
-            { shiftUsesVY: true },
-            0x60, 0x04,
-            0x61, 0x02,
-            0x80, 0x16,
-        );
+        const shr = load({ shiftUsesVY: true }, 0x60, 0x04, 0x61, 0x02, 0x80, 0x16);
         step(shr, 3);
         expect(reg(shr, 0)).toBe(0x01);
         expect(reg(shr, 0x0f)).toBe(0);
 
-        const shl = load(
-            { shiftUsesVY: true },
-            0x60, 0x01,
-            0x61, 0x02,
-            0x80, 0x1e,
-        );
+        const shl = load({ shiftUsesVY: true }, 0x60, 0x01, 0x61, 0x02, 0x80, 0x1e);
         step(shl, 3);
         expect(reg(shl, 0)).toBe(0x04);
         expect(reg(shl, 0x0f)).toBe(0);
     });
 
     it("memoryIncrement：FX55/FX65 后 I 增加 X + 1", () => {
-        const store = load(
-            { memoryIncrement: true },
-            0x60, 0x01,
-            0x61, 0x02,
-            0xa3, 0x00,
-            0xf1, 0x55,
-        );
+        const store = load({ memoryIncrement: true }, 0x60, 0x01, 0x61, 0x02, 0xa3, 0x00, 0xf1, 0x55);
         step(store, 4);
         expect(store.getI()).toBe(0x302);
 
-        const read = load(
-            { memoryIncrement: true },
-            0xa3, 0x00,
-            0xf1, 0x65,
-        );
+        const read = load({ memoryIncrement: true }, 0xa3, 0x00, 0xf1, 0x65);
         step(read, 2);
         expect(read.getI()).toBe(0x302);
     });
 
     it("jumpUsesVX：BNNN 使用 BXNN 中的 VX 作为基址", () => {
         const program = [
-            0x60, 0x01, // V0 = 1
-            0x61, 0x05, // V1 = 5
-            0xb1, 0x00, // BXNN：默认跳到 0x101，quirk 跳到 0x105
+            0x60,
+            0x01, // V0 = 1
+            0x61,
+            0x05, // V1 = 5
+            0xb1,
+            0x00, // BXNN：默认跳到 0x101，quirk 跳到 0x105
         ];
         const original = load({}, ...program);
         step(original, 3);
@@ -109,14 +103,7 @@ describe("quirk 配置", () => {
     });
 
     it("clipSprites：DXYN 越界时裁剪", () => {
-        const chip = load(
-            { clipSprites: true },
-            0xa2, 0x08,
-            0x60, 0x3f,
-            0x61, 0x1f,
-            0xd0, 0x11,
-            0xc0, 0x00,
-        );
+        const chip = load({ clipSprites: true }, 0xa2, 0x08, 0x60, 0x3f, 0x61, 0x1f, 0xd0, 0x11, 0xc0, 0x00);
         step(chip, 4);
         expect(chip.getFrameBuffer()[31 * 64 + 63]).toBe(1);
         expect(chip.getFrameBuffer()[31 * 64 + 0]).toBe(0);

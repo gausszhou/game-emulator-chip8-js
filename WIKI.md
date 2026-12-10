@@ -174,6 +174,8 @@ A 0 B F
 ```bash
 pnpm test                              # 核心单测（Vitest）
 pnpm --filter @game-emulator/chip8-core test
+pnpm lint                              # ESLint
+pnpm format:check                      # Prettier
 pnpm typecheck
 ```
 

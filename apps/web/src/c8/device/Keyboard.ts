@@ -50,44 +50,44 @@ export class Keyboard {
     }
 
     private createKeyboardPanel() {
-        const panel = document.createElement('div');
-        panel.classList.add('keyboard-panel')
+        const panel = document.createElement("div");
+        panel.classList.add("keyboard-panel");
         const keys = [
-            ['1', '2', '3', 'C'],
-            ['4', '5', '6', 'D'],
-            ['7', '8', '9', 'E'],
-            ['A', '0', 'B', 'F'],
-        ]
-        keys.forEach(row => {
-            const rowItem = document.createElement('div');
-            rowItem.classList.add('row')
-            row.forEach(item => {
-                const keyItem = document.createElement('div');
+            ["1", "2", "3", "C"],
+            ["4", "5", "6", "D"],
+            ["7", "8", "9", "E"],
+            ["A", "0", "B", "F"],
+        ];
+        keys.forEach((row) => {
+            const rowItem = document.createElement("div");
+            rowItem.classList.add("row");
+            row.forEach((item) => {
+                const keyItem = document.createElement("div");
                 keyItem.innerText = item;
                 keyItem.dataset.value = `0x${item}`;
-                keyItem.classList.add('key');
+                keyItem.classList.add("key");
                 rowItem.appendChild(keyItem);
-            })
+            });
             panel.appendChild(rowItem);
-        })
+        });
         return panel;
     }
 
     updateRender() {
-        const keys = this.keyPanel.getElementsByClassName('key');
+        const keys = this.keyPanel.getElementsByClassName("key");
         const map: Map<number, number> = new Map();
         this.keyBuffer.forEach((value, key) => {
-            map.set(key, value)
-        })
-        Array.from(keys).forEach(item => {
+            map.set(key, value);
+        });
+        Array.from(keys).forEach((item) => {
             const key = (item as HTMLElement).dataset.value;
             const flag = map.get(Number(key));
             if (flag === 1) {
-                item.classList.add('key-down')
+                item.classList.add("key-down");
             } else {
-                item.classList.remove('key-down')
+                item.classList.remove("key-down");
             }
-        })
+        });
     }
 
     /**
@@ -123,7 +123,7 @@ export class Keyboard {
         if (key !== -1) {
             this.keyBuffer[key!] = 1;
         }
-        this.updateRender();        
+        this.updateRender();
     }
 
     /**
@@ -174,11 +174,11 @@ export class Keyboard {
      */
     public bindToElement(element: HTMLElement): void {
         logger.debug("bindToElement", element);
-        element.addEventListener('keydown', (event: KeyboardEvent) => {
+        element.addEventListener("keydown", (event: KeyboardEvent) => {
             this.keyPressed(event.keyCode || event.which);
         });
 
-        element.addEventListener('keyup', (event: KeyboardEvent) => {
+        element.addEventListener("keyup", (event: KeyboardEvent) => {
             this.keyReleased(event.keyCode || event.which);
         });
     }
@@ -188,8 +188,8 @@ export class Keyboard {
      * 同时覆盖鼠标与触摸（Pointer Events）。
      */
     private bindPanelPointer(): void {
-        this.keyPanel.addEventListener('pointerdown', (event: PointerEvent) => {
-            if (event.pointerType === 'mouse' && event.button !== 0) return;
+        this.keyPanel.addEventListener("pointerdown", (event: PointerEvent) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
             const key = this.resolveKey(event.target);
             if (key === null) return;
             event.preventDefault();
@@ -199,8 +199,8 @@ export class Keyboard {
         });
 
         // 在 window 上监听释放，避免指针移出键盘后按键卡在按下状态
-        window.addEventListener('pointerup', this.releaseVirtualKey);
-        window.addEventListener('pointercancel', this.releaseVirtualKey);
+        window.addEventListener("pointerup", this.releaseVirtualKey);
+        window.addEventListener("pointercancel", this.releaseVirtualKey);
     }
 
     private releaseVirtualKey = (): void => {
@@ -212,7 +212,7 @@ export class Keyboard {
 
     private resolveKey(target: EventTarget | null): number | null {
         if (!(target instanceof HTMLElement)) return null;
-        const keyElement = target.closest<HTMLElement>('.key');
+        const keyElement = target.closest<HTMLElement>(".key");
         if (!keyElement) return null;
         const key = Number(keyElement.dataset.value);
         return Number.isInteger(key) && key >= 0 && key < 16 ? key : null;

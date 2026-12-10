@@ -24,9 +24,11 @@
 ```bash
 pnpm install
 pnpm dev        # http://127.0.0.1:9828
-pnpm test       # 核心包单测（Vitest）
+pnpm test          # 核心包单测（Vitest）
+pnpm lint          # ESLint
+pnpm format:check  # Prettier 格式检查
 pnpm typecheck
-pnpm build      # 输出到仓库根 dist/
+pnpm build         # 输出到仓库根 dist/
 ```
 
 ## 内置 ROM

@@ -27,13 +27,7 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("00E0：清空帧缓冲并标记重绘", () => {
-        const chip = load(
-            0xa0, 0x50,
-            0x60, 0x05,
-            0x61, 0x05,
-            0xd1, 0x15,
-            0x00, 0xe0,
-        );
+        const chip = load(0xa0, 0x50, 0x60, 0x05, 0x61, 0x05, 0xd1, 0x15, 0x00, 0xe0);
         step(chip, 4);
         expect(chip.getFrameBuffer().some((pixel) => pixel === 1)).toBe(true);
         chip.removeDrawFlag();
@@ -44,10 +38,14 @@ describe("标准 CHIP-8 指令集", () => {
 
     it("00EE：RET 返回 CALL 之后的地址", () => {
         const chip = load(
-            0x22, 0x06, // 0x200: CALL 0x206
-            0x60, 0x01, // 0x202: V0 = 1
-            0x00, 0x00, // 0x204
-            0x00, 0xee, // 0x206: RET
+            0x22,
+            0x06, // 0x200: CALL 0x206
+            0x60,
+            0x01, // 0x202: V0 = 1
+            0x00,
+            0x00, // 0x204
+            0x00,
+            0xee, // 0x206: RET
         );
         step(chip, 1);
         expect(chip.getPC()).toBe(0x206);
@@ -64,12 +62,7 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("2NNN：CALL 压栈并跳转，RET 后恢复", () => {
-        const chip = load(
-            0x22, 0x06,
-            0x00, 0x00,
-            0x00, 0x00,
-            0x00, 0xee,
-        );
+        const chip = load(0x22, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0xee);
         step(chip, 1);
         expect(chip.getPC()).toBe(0x206);
         step(chip, 1);
@@ -77,12 +70,7 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("3XNN：VX == NN 时跳过下一条", () => {
-        const chip = load(
-            0x60, 0x05,
-            0x30, 0x05,
-            0x60, 0x01,
-            0x60, 0x02,
-        );
+        const chip = load(0x60, 0x05, 0x30, 0x05, 0x60, 0x01, 0x60, 0x02);
         step(chip, 2);
         expect(chip.getPC()).toBe(0x206);
         step(chip, 1);
@@ -90,24 +78,13 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("4XNN：VX != NN 时跳过下一条", () => {
-        const chip = load(
-            0x60, 0x05,
-            0x40, 0x04,
-            0x60, 0x01,
-            0x60, 0x02,
-        );
+        const chip = load(0x60, 0x05, 0x40, 0x04, 0x60, 0x01, 0x60, 0x02);
         step(chip, 2);
         expect(chip.getPC()).toBe(0x206);
     });
 
     it("5XY0：VX == VY 时跳过下一条", () => {
-        const chip = load(
-            0x60, 0x05,
-            0x61, 0x05,
-            0x50, 0x10,
-            0x60, 0x01,
-            0x60, 0x02,
-        );
+        const chip = load(0x60, 0x05, 0x61, 0x05, 0x50, 0x10, 0x60, 0x01, 0x60, 0x02);
         step(chip, 3);
         expect(chip.getPC()).toBe(0x208);
         step(chip, 1);
@@ -122,9 +99,12 @@ describe("标准 CHIP-8 指令集", () => {
 
     it("7XNN：加立即数并截断，不修改 VF", () => {
         const chip = load(
-            0x6f, 0x09, // VF = 9
-            0x60, 0xff,
-            0x70, 0x02, // V0 = 0x01，VF 不变
+            0x6f,
+            0x09, // VF = 9
+            0x60,
+            0xff,
+            0x70,
+            0x02, // V0 = 0x01，VF 不变
         );
         step(chip, 3);
         expect(reg(chip, 0)).toBe(0x01);
@@ -221,13 +201,7 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("9XY0：VX != VY 时跳过下一条", () => {
-        const chip = load(
-            0x60, 0x05,
-            0x61, 0x04,
-            0x90, 0x10,
-            0x60, 0x01,
-            0x60, 0x02,
-        );
+        const chip = load(0x60, 0x05, 0x61, 0x04, 0x90, 0x10, 0x60, 0x01, 0x60, 0x02);
         step(chip, 3);
         expect(chip.getPC()).toBe(0x208);
         step(chip, 1);
@@ -241,12 +215,7 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("BNNN：跳转到 NNN + V0，不压栈", () => {
-        const chip = load(
-            0x60, 0x00,
-            0xb2, 0x06,
-            0x00, 0x00,
-            0x00, 0xee,
-        );
+        const chip = load(0x60, 0x00, 0xb2, 0x06, 0x00, 0x00, 0x00, 0xee);
         step(chip, 2);
         expect(chip.getPC()).toBe(0x206);
         expect(() => chip.run()).toThrow(/Stack underflow/);
@@ -265,12 +234,18 @@ describe("标准 CHIP-8 指令集", () => {
 
     it("DXYN：绘制、碰撞与 XOR 擦除，坐标环绕", () => {
         const chip = load(
-            0xa2, 0x0a, // I = 0x20A
-            0x60, 0x01, // V0 = 1
-            0x61, 0x02, // V1 = 2
-            0xd0, 0x12, // 在 (1,2) 画 2 行
-            0xd0, 0x12, // 再画一次，触发碰撞并擦除
-            0x80, 0x40,
+            0xa2,
+            0x0a, // I = 0x20A
+            0x60,
+            0x01, // V0 = 1
+            0x61,
+            0x02, // V1 = 2
+            0xd0,
+            0x12, // 在 (1,2) 画 2 行
+            0xd0,
+            0x12, // 再画一次，触发碰撞并擦除
+            0x80,
+            0x40,
         );
         step(chip, 4);
         expect(chip.getFrameBuffer()[2 * 64 + 1]).toBe(1);
@@ -285,11 +260,16 @@ describe("标准 CHIP-8 指令集", () => {
 
     it("DXYN：坐标越界时环绕", () => {
         const chip = load(
-            0xa2, 0x08,
-            0x60, 0x3f, // x = 63
-            0x61, 0x1f, // y = 31
-            0xd0, 0x11, // 画 1 行，后 7 列会绕到 x = 0..6
-            0xc0, 0x00,
+            0xa2,
+            0x08,
+            0x60,
+            0x3f, // x = 63
+            0x61,
+            0x1f, // y = 31
+            0xd0,
+            0x11, // 画 1 行，后 7 列会绕到 x = 0..6
+            0xc0,
+            0x00,
         );
         step(chip, 4);
         expect(chip.getFrameBuffer()[31 * 64 + 63]).toBe(1);
@@ -298,12 +278,7 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("EX9E：按下 VX 对应键时跳过下一条", () => {
-        const chip = load(
-            0x60, 0x05,
-            0xe0, 0x9e,
-            0x60, 0x01,
-            0x60, 0x02,
-        );
+        const chip = load(0x60, 0x05, 0xe0, 0x9e, 0x60, 0x01, 0x60, 0x02);
         step(chip);
         chip.setKey(5, true);
         step(chip);
@@ -313,21 +288,19 @@ describe("标准 CHIP-8 指令集", () => {
     });
 
     it("EXA1：未按下 VX 对应键时跳过下一条", () => {
-        const chip = load(
-            0x60, 0x05,
-            0xe0, 0xa1,
-            0x60, 0x01,
-            0x60, 0x02,
-        );
+        const chip = load(0x60, 0x05, 0xe0, 0xa1, 0x60, 0x01, 0x60, 0x02);
         step(chip, 2);
         expect(chip.getPC()).toBe(0x206);
     });
 
     it("FX07：读取延迟定时器", () => {
         const chip = load(
-            0x60, 0x03,
-            0xf0, 0x15, // DT = 3
-            0xf0, 0x07, // V0 = DT
+            0x60,
+            0x03,
+            0xf0,
+            0x15, // DT = 3
+            0xf0,
+            0x07, // V0 = DT
         );
         step(chip, 3);
         expect(reg(chip, 0)).toBe(3);
@@ -385,10 +358,14 @@ describe("标准 CHIP-8 指令集", () => {
 
     it("FX33：把 VX 的 BCD 写入 I 起的三个字节", () => {
         const chip = load(
-            0x60, 0xea, // V0 = 234
-            0xa3, 0x00, // I = 0x300
-            0xf0, 0x33, // BCD
-            0xf2, 0x65, // 读回 V0..V2
+            0x60,
+            0xea, // V0 = 234
+            0xa3,
+            0x00, // I = 0x300
+            0xf0,
+            0x33, // BCD
+            0xf2,
+            0x65, // 读回 V0..V2
         );
         step(chip, 4);
         expect(reg(chip, 0)).toBe(2);
@@ -398,16 +375,26 @@ describe("标准 CHIP-8 指令集", () => {
 
     it("FX55 / FX65：批量读写内存，且不修改 I", () => {
         const chip = load(
-            0x60, 0x01,
-            0x61, 0x02,
-            0x62, 0x03,
-            0xa3, 0x00,
-            0xf2, 0x55, // 存 V0..V2
-            0x60, 0x00,
-            0x61, 0x00,
-            0x62, 0x00,
-            0xa3, 0x00,
-            0xf2, 0x65, // 读回 V0..V2
+            0x60,
+            0x01,
+            0x61,
+            0x02,
+            0x62,
+            0x03,
+            0xa3,
+            0x00,
+            0xf2,
+            0x55, // 存 V0..V2
+            0x60,
+            0x00,
+            0x61,
+            0x00,
+            0x62,
+            0x00,
+            0xa3,
+            0x00,
+            0xf2,
+            0x65, // 读回 V0..V2
         );
         step(chip, 10);
         expect(reg(chip, 0)).toBe(0x01);

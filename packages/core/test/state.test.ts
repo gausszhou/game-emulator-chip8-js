@@ -3,15 +3,24 @@ import { CHIP8_STATE_VERSION, Chip, type ChipState } from "../src/index";
 
 function program(): Chip {
     const chip = new Chip();
-    chip.loadRom(new Uint8Array([
-        0x60, 0x05, // V0 = 5
-        0x61, 0x00, // V1 = 0
-        0xa0, 0x50, // I = 0x50 (fontset)
-        0xd0, 0x11, // draw 1-line sprite at (5, 0)
-        0x22, 0x20, // call 0x220 -> stack push
-        0xf0, 0x15, // delay timer = V0
-        0xf1, 0x18, // sound timer = V1
-    ]));
+    chip.loadRom(
+        new Uint8Array([
+            0x60,
+            0x05, // V0 = 5
+            0x61,
+            0x00, // V1 = 0
+            0xa0,
+            0x50, // I = 0x50 (fontset)
+            0xd0,
+            0x11, // draw 1-line sprite at (5, 0)
+            0x22,
+            0x20, // call 0x220 -> stack push
+            0xf0,
+            0x15, // delay timer = V0
+            0xf1,
+            0x18, // sound timer = V1
+        ]),
+    );
     for (let i = 0; i < 7; i++) chip.run();
     chip.removeDrawFlag();
     return chip;
@@ -30,7 +39,10 @@ describe("Chip state", () => {
         restored.loadState(saved);
         const actual = restored.getState();
 
-        expect({ ...actual, needRedraw: false }).toEqual({ ...saved, needRedraw: false });
+        expect({ ...actual, needRedraw: false }).toEqual({
+            ...saved,
+            needRedraw: false,
+        });
         expect(restored.isNeedRedraw()).toBe(true);
     });
 
@@ -63,7 +75,10 @@ describe("Chip state", () => {
         expect(restored.isHalted()).toBe(true);
         expect(restored.getWidth()).toBe(128);
         expect(restored.getHeight()).toBe(64);
-        expect({ ...restored.getState(), needRedraw: false }).toEqual({ ...saved, needRedraw: false });
+        expect({ ...restored.getState(), needRedraw: false }).toEqual({
+            ...saved,
+            needRedraw: false,
+        });
     });
 
     it("migrates a v2 state with 4 KB memory", () => {

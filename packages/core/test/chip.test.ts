@@ -24,12 +24,7 @@ describe("Chip.loadRom", () => {
     });
 
     it("reset 清空寄存器、显存与栈", () => {
-        const chip = load(
-            0xa0, 0x50,
-            0x60, 0x05,
-            0x61, 0x05,
-            0xd1, 0x15,
-        );
+        const chip = load(0xa0, 0x50, 0x60, 0x05, 0x61, 0x05, 0xd1, 0x15);
         step(chip, 4);
         expect(chip.getFrameBuffer().some((pixel) => pixel === 1)).toBe(true);
 
@@ -97,12 +92,7 @@ describe("Chip 指令执行", () => {
 
     it("DXYN 绘制 sprite 并置位重绘标记", () => {
         // I = 字符 '0' 的字体地址；在 (5,5) 画 5 行
-        const chip = load(
-            0xa0, 0x50,
-            0x60, 0x05,
-            0x61, 0x05,
-            0xd1, 0x15,
-        );
+        const chip = load(0xa0, 0x50, 0x60, 0x05, 0x61, 0x05, 0xd1, 0x15);
         step(chip, 4);
         expect(chip.getI()).toBe(0x50);
         expect(chip.isNeedRedraw()).toBe(true);
@@ -112,13 +102,7 @@ describe("Chip 指令执行", () => {
     });
 
     it("00E0 清空显示缓冲", () => {
-        const chip = load(
-            0xa0, 0x50,
-            0x60, 0x05,
-            0x61, 0x05,
-            0xd1, 0x15,
-            0x00, 0xe0,
-        );
+        const chip = load(0xa0, 0x50, 0x60, 0x05, 0x61, 0x05, 0xd1, 0x15, 0x00, 0xe0);
         step(chip, 5);
         expect(chip.getFrameBuffer().every((pixel) => pixel === 0)).toBe(true);
     });
@@ -131,10 +115,14 @@ describe("Chip 指令执行", () => {
 
     it("2NNN / 00EE 正确压栈并返回 CALL 之后", () => {
         const chip = load(
-            0x22, 0x06, // 0x200: CALL 0x206
-            0x60, 0x01, // 0x202: V0 = 1（返回后执行）
-            0x00, 0x00, // 0x204: 空操作
-            0x00, 0xee, // 0x206: RET
+            0x22,
+            0x06, // 0x200: CALL 0x206
+            0x60,
+            0x01, // 0x202: V0 = 1（返回后执行）
+            0x00,
+            0x00, // 0x204: 空操作
+            0x00,
+            0xee, // 0x206: RET
         );
         step(chip, 1);
         expect(chip.getPC()).toBe(0x206);
@@ -151,10 +139,14 @@ describe("Chip 指令执行", () => {
 
     it("BNNN 只跳转，不压栈", () => {
         const chip = load(
-            0xb2, 0x06, // 0x200: JP V0 + 0x206，V0 = 0
-            0x00, 0x00,
-            0x00, 0x00,
-            0x00, 0xee, // 0x206: RET（若 BNNN 误压栈则不会报错）
+            0xb2,
+            0x06, // 0x200: JP V0 + 0x206，V0 = 0
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0x00,
+            0xee, // 0x206: RET（若 BNNN 误压栈则不会报错）
         );
         step(chip, 1);
         expect(chip.getPC()).toBe(0x206);
@@ -169,14 +161,22 @@ describe("Chip 指令执行", () => {
 
     it("FX55 / FX65 读写内存且不修改 I", () => {
         const chip = load(
-            0x60, 0xaa,
-            0x61, 0xbb,
-            0xa3, 0x00, // I = 0x300
-            0xf1, 0x55, // 存 V0、V1
-            0xa3, 0x00, // 重置 I
-            0x60, 0x00,
-            0x61, 0x00,
-            0xf1, 0x65, // 读回 V0、V1
+            0x60,
+            0xaa,
+            0x61,
+            0xbb,
+            0xa3,
+            0x00, // I = 0x300
+            0xf1,
+            0x55, // 存 V0、V1
+            0xa3,
+            0x00, // 重置 I
+            0x60,
+            0x00,
+            0x61,
+            0x00,
+            0xf1,
+            0x65, // 读回 V0、V1
         );
         step(chip, 8);
         expect(chip.getRegisters()[0]).toBe(0xaa);
@@ -202,11 +202,16 @@ describe("Chip 指令执行", () => {
 
     it("FX15 / FX07 读写延迟定时器，且只在 tickTimers 时递减", () => {
         const chip = load(
-            0x60, 0x03, // V0 = 3
-            0xf0, 0x15, // DT = 3
-            0xf0, 0x07, // V0 = DT
-            0xf0, 0x07, // V0 = DT
-            0xf0, 0x07, // V0 = DT
+            0x60,
+            0x03, // V0 = 3
+            0xf0,
+            0x15, // DT = 3
+            0xf0,
+            0x07, // V0 = DT
+            0xf0,
+            0x07, // V0 = DT
+            0xf0,
+            0x07, // V0 = DT
         );
 
         step(chip, 3);
@@ -225,10 +230,14 @@ describe("Chip 指令执行", () => {
     it("FX18 设为 0 时在下一个 tick 停止发声", () => {
         const events: string[] = [];
         const chip = load(
-            0x60, 0x02,
-            0xf0, 0x18, // ST = 2
-            0x60, 0x00,
-            0xf0, 0x18, // ST = 0
+            0x60,
+            0x02,
+            0xf0,
+            0x18, // ST = 2
+            0x60,
+            0x00,
+            0xf0,
+            0x18, // ST = 0
         );
         chip.linkAudio({
             playSound: () => events.push("play"),

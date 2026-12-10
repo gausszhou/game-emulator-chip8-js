@@ -25,7 +25,6 @@ export class Screen {
 
         // 获取上下文
         this.ctx = this.canvas.getContext("2d")!;
-
     }
 
     public resize(width: number, height: number): void {

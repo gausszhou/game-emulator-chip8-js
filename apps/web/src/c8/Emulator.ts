@@ -12,9 +12,7 @@ import { DisassemblyPanel } from "./ui/DisassemblyPanel";
 import { AudioControls } from "./ui/AudioControls";
 import { ROMS, type RomOption } from "./roms";
 
-type StoredRom =
-    | { kind: "builtin"; id: string }
-    | { kind: "local"; name: string; data: string };
+type StoredRom = { kind: "builtin"; id: string } | { kind: "local"; name: string; data: string };
 
 const STORAGE_KEY = "chip8:last-rom";
 const KEYMAP_KEY = "chip8:keymap";
@@ -343,7 +341,7 @@ export class Emulator {
     private readUrlRom(): RomOption | null {
         try {
             const id = new URLSearchParams(window.location.search).get("rom");
-            return id ? ROMS.find((rom) => rom.id === id) ?? null : null;
+            return id ? (ROMS.find((rom) => rom.id === id) ?? null) : null;
         } catch {
             return null;
         }
@@ -376,7 +374,14 @@ export class Emulator {
     private saveLocal(name: string, bytes: Uint8Array): void {
         try {
             const data = bytesToBase64(bytes);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ kind: "local", name, data } satisfies StoredRom));
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({
+                    kind: "local",
+                    name,
+                    data,
+                } satisfies StoredRom),
+            );
         } catch {
             // 忽略存储失败，ROM 仍可正常使用
         }
@@ -411,10 +416,14 @@ export class Emulator {
             const raw = localStorage.getItem(AUDIO_KEY);
             if (!raw) return { ...DEFAULT_AUDIO_SETTINGS };
             const value = JSON.parse(raw) as Partial<AudioSettings>;
-            const volume = typeof value.volume === "number" ? Math.min(1, Math.max(0, value.volume)) : DEFAULT_AUDIO_SETTINGS.volume;
-            const waveform = value.waveform === "sine" || value.waveform === "triangle" || value.waveform === "sawtooth"
-                ? value.waveform
-                : "square";
+            const volume =
+                typeof value.volume === "number"
+                    ? Math.min(1, Math.max(0, value.volume))
+                    : DEFAULT_AUDIO_SETTINGS.volume;
+            const waveform =
+                value.waveform === "sine" || value.waveform === "triangle" || value.waveform === "sawtooth"
+                    ? value.waveform
+                    : "square";
             return { volume, muted: Boolean(value.muted), waveform };
         } catch {
             return { ...DEFAULT_AUDIO_SETTINGS };
@@ -517,7 +526,10 @@ export class Emulator {
                 this.setStatus("没有可读取的存档");
                 return;
             }
-            const saved = JSON.parse(raw) as { state?: ChipState; rom?: string };
+            const saved = JSON.parse(raw) as {
+                state?: ChipState;
+                rom?: string;
+            };
             if (!saved.state) {
                 throw new Error("Missing state");
             }
@@ -600,6 +612,6 @@ export class Emulator {
     }
 
     private sleep(ms: number): Promise<void> {
-        return new Promise(resolve => setTimeout(resolve, ms));
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 }

@@ -38,14 +38,7 @@ describe("SCHIP", () => {
     it("scrolls down, right and left", () => {
         // 0x00FF, V0=0, V1=0, I=0x210, draw 1 row, scroll down 1, right 4, left 4
         const program = [
-            0x00, 0xff,
-            0x60, 0x00,
-            0x61, 0x00,
-            0xa2, 0x10,
-            0xd0, 0x11,
-            0x00, 0xc1,
-            0x00, 0xfb,
-            0x00, 0xfc,
+            0x00, 0xff, 0x60, 0x00, 0x61, 0x00, 0xa2, 0x10, 0xd0, 0x11, 0x00, 0xc1, 0x00, 0xfb, 0x00, 0xfc,
         ];
         const bytes = [...program, 0x80];
         const chip = load(bytes);
@@ -67,13 +60,7 @@ describe("SCHIP", () => {
     });
 
     it("draws 16×16 sprites with DXY0", () => {
-        const program = [
-            0x00, 0xff,
-            0x60, 0x00,
-            0x61, 0x00,
-            0xa2, 0x10,
-            0xd0, 0x10,
-        ];
+        const program = [0x00, 0xff, 0x60, 0x00, 0x61, 0x00, 0xa2, 0x10, 0xd0, 0x10];
         const sprite = new Array(32).fill(0);
         sprite[0] = 0x80;
         sprite[1] = 0x01;
@@ -84,7 +71,7 @@ describe("SCHIP", () => {
         expect(pixel(chip, 0, 0)).toBe(1);
         expect(pixel(chip, 15, 0)).toBe(1);
         expect(pixel(chip, 1, 0)).toBe(0);
-        expect(chip.getRegisters()[0xF]).toBe(0);
+        expect(chip.getRegisters()[0xf]).toBe(0);
     });
 
     it("points FX29 at the low/high resolution font", () => {
