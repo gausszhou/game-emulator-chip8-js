@@ -66,7 +66,7 @@ export class Emulator {
 
     constructor(container: HTMLElement) {
         this.audio = new Audio();
-        this.currentRom = this.readSavedBuiltin() ?? ROMS[0];
+        this.currentRom = this.readUrlRom() ?? this.readSavedBuiltin() ?? ROMS[0];
 
         const $head = document.createElement("div");
         $head.classList.add("c8-head");
@@ -241,6 +241,12 @@ export class Emulator {
     }
 
     private async loadInitialRom(): Promise<void> {
+        const fromUrl = this.readUrlRom();
+        if (fromUrl) {
+            await this.loadRom(fromUrl);
+            return;
+        }
+
         const saved = this.readStoredRom();
         if (saved?.kind === "local") {
             try {
@@ -278,12 +284,37 @@ export class Emulator {
         return ROMS.find((rom) => rom.id === saved.id) ?? null;
     }
 
+    private readUrlRom(): RomOption | null {
+        try {
+            const id = new URLSearchParams(window.location.search).get("rom");
+            return id ? ROMS.find((rom) => rom.id === id) ?? null : null;
+        } catch {
+            return null;
+        }
+    }
+
+    /** 让地址栏反映当前内置 ROM，便于分享/刷新；本地 ROM 则移除该参数 */
+    private updateUrlRom(id: string | null): void {
+        try {
+            const url = new URL(window.location.href);
+            if (id) {
+                url.searchParams.set("rom", id);
+            } else {
+                url.searchParams.delete("rom");
+            }
+            window.history.replaceState(null, "", url);
+        } catch {
+            // URL 不可写时忽略，不影响模拟器
+        }
+    }
+
     private saveBuiltin(id: string): void {
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({ kind: "builtin", id } satisfies StoredRom));
         } catch {
             // 忽略存储失败，ROM 仍可正常使用
         }
+        this.updateUrlRom(id);
     }
 
     private saveLocal(name: string, bytes: Uint8Array): void {
@@ -293,6 +324,7 @@ export class Emulator {
         } catch {
             // 忽略存储失败，ROM 仍可正常使用
         }
+        this.updateUrlRom(null);
     }
 
     private readSavedKeymap(): (number | null)[] | null {

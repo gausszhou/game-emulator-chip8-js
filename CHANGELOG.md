@@ -7,6 +7,7 @@
 ### Added
 
 - 物理键盘映射配置面板：逐键修改、冲突自动清除、`localStorage` 持久化。
+- ROM 深链接：支持 `?rom=pong2|invaders|tetris`，切换内置 ROM 时同步地址栏；本地 ROM 会移除参数。
 
 ## [0.0.3] - 2026-12-10
 
