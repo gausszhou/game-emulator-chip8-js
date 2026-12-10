@@ -26,6 +26,23 @@ export class Screen {
 
     }
 
+    public resize(width: number, height: number): void {
+        if (this.width === width && this.height === height) return;
+        this.width = width;
+        this.height = height;
+        this.canvas.width = width * this.pixelSize;
+        this.canvas.height = height * this.pixelSize;
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+
+    public getWidth(): number {
+        return this.width;
+    }
+
+    public getHeight(): number {
+        return this.height;
+    }
+
     public render(display: Uint8Array): void {
         // 清空画布
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);

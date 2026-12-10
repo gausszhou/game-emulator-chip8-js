@@ -21,4 +21,27 @@ export class ChipData {
             0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
             0xF0, 0x80, 0xF0, 0x80, 0x80 // F
     ]
+
+    /**
+     * 高分辨率字体：把 5 行 4 位字形横向展开为 8 位，再逐行重复成 10 行。
+     * 16 个字符共 160 字节，装载到 0xA0。
+     */
+    public static highFontset = ChipData.buildHighFontset();
+
+    private static buildHighFontset(): number[] {
+        const bytes: number[] = [];
+        for (let character = 0; character < 16; character++) {
+            for (let row = 0; row < 5; row++) {
+                const nibble = (ChipData.fontset[character * 5 + row] ?? 0) >> 4;
+                let expanded = 0;
+                for (let bit = 0; bit < 4; bit++) {
+                    if (nibble & (8 >> bit)) {
+                        expanded |= 0xC0 >> (bit * 2);
+                    }
+                }
+                bytes.push(expanded, expanded);
+            }
+        }
+        return bytes;
+    }
 }

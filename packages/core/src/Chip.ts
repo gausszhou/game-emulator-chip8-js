@@ -28,8 +28,12 @@ export class Chip {
 
 	// 键盘输入
 	private keys = new Uint8Array(16);
-	// 显示输出
+	// 显示输出（默认 64×32；SCHIP 高分辨率时切换为 128×64）
 	private display = new Uint8Array(64 * 32);
+	private width = 64;
+	private height = 32;
+	private highResolution = false;
+	private halted = false;
 
 	private needRedraw = false;
 
@@ -60,7 +64,11 @@ export class Chip {
 		this.sound_timer = 0;
 
 		this.keys.fill(0);
-		this.display.fill(0);
+		this.highResolution = false;
+		this.width = 64;
+		this.height = 32;
+		this.display = new Uint8Array(this.width * this.height);
+		this.halted = false;
 
 		// 显存被清空，通知宿主重绘
 		this.needRedraw = true;
@@ -78,6 +86,10 @@ export class Chip {
 	}
 
 	public run(): void {
+		if (this.halted) {
+			return;
+		}
+
 		// fetch opcode 16 bit
 		const high = this.memory[this.pc];
 		const low = this.memory[this.pc + 1];
@@ -102,6 +114,41 @@ export class Chip {
 						logger.info("00E0 Clears the screen");
 						break;
 					}
+					// 00FB 向右滚动 4 像素（SCHIP）
+					case 0x00FB: {
+						this.scrollRight();
+						this.pc += 2;
+						logger.info("00FB Scrolls display right by 4 pixels");
+						break;
+					}
+					// 00FC 向左滚动 4 像素（SCHIP）
+					case 0x00FC: {
+						this.scrollLeft();
+						this.pc += 2;
+						logger.info("00FC Scrolls display left by 4 pixels");
+						break;
+					}
+					// 00FD 退出解释器（SCHIP）
+					case 0x00FD: {
+						this.halted = true;
+						this.pc += 2;
+						logger.info("00FD Exits the interpreter");
+						break;
+					}
+					// 00FE 关闭高分辨率（SCHIP）
+					case 0x00FE: {
+						this.setHighResolution(false);
+						this.pc += 2;
+						logger.info("00FE Disables high resolution mode");
+						break;
+					}
+					// 00FF 开启高分辨率（SCHIP）
+					case 0x00FF: {
+						this.setHighResolution(true);
+						this.pc += 2;
+						logger.info("00FF Enables high resolution mode");
+						break;
+					}
 					// 00EE 从子例程返回
 					case 0x00EE: {
 						if (this.stackPointer === 0) {
@@ -118,6 +165,13 @@ export class Chip {
 					}
 					// 0NNN 在地址 NNN 处调用机器代码例程
 					default: {
+						// 00CN 向下滚动 N 像素（SCHIP）
+						if ((opcode & 0xFFF0) === 0x00C0) {
+							this.scrollDown(opcode & 0x000F);
+							this.pc += 2;
+							logger.info("00CN Scrolls display down by N pixels");
+							break;
+						}
 						// 现代解释器不执行机器码例程，按空操作跳过，避免 PC 不前进导致死循环
 						this.pc += 2;
 						logger.warn("0NNN SYS call ignored: 0x" + (opcode & 0x0FFF).toString(16).toUpperCase());
@@ -382,37 +436,39 @@ export class Chip {
 				logger.info("CXNN Sets V[" + x + "] to the result of a bitwise and operation on a random number");
 				break;
 			}
-			// DXYN 在坐标 (VX, VY) 处绘制一个 sprite
+			// DXYN 在坐标 (VX, VY) 处绘制一个 sprite；N=0 时绘制 16×16（SCHIP）
 			case 0xD000: {
 				const xd = (opcode & 0x0F00) >> 8;
-				const vxd = this.V[xd];
+				const vxd = this.V[xd] ?? 0;
 				const yd = (opcode & 0x00F0) >> 4;
-				const vyd = this.V[yd];
-				const height = (opcode & 0x000F);
+				const vyd = this.V[yd] ?? 0;
+				const rows = opcode & 0x000F;
+				const is16 = rows === 0;
+				const spriteHeight = is16 ? 16 : rows;
+				const spriteWidth = is16 ? 16 : 8;
+				const bytesPerRow = is16 ? 2 : 1;
 				this.V[0xF] = 0;
-				for (let _y = 0; _y < height; _y++) {
-					const line = this.memory[this.I + _y];
-					for (let _x = 0; _x < 8; _x++) {
-						if (line === undefined) throw new Error("line is undefined");
-						const pixel = line & (0x80 >> _x);
-						if (pixel !== 0) {
-							if (vxd === undefined) throw new Error("vxd is undefined");
-							let totalX = (vxd ?? 0) + _x;
-							let totalY = (vyd ?? 0) + _y;
-							if (this.quirks.clipSprites) {
-								if (totalX >= 64 || totalY >= 32) continue;
-							} else {
-								totalX %= 64;
-								totalY %= 32;
-							}
-							const index = totalY * 64 + totalX;
-							if (this.display[index] === 1) {
-								this.V[0xF] = 1;
-							}
-							if (this.display[index] !== undefined) {
-								this.display[index] ^= 1;
-							}
+
+				for (let spriteY = 0; spriteY < spriteHeight; spriteY++) {
+					for (let spriteX = 0; spriteX < spriteWidth; spriteX++) {
+						const byte = this.memory[this.I + spriteY * bytesPerRow + (spriteX >> 3)] ?? 0;
+						const bit = 0x80 >> (spriteX & 7);
+						if ((byte & bit) === 0) continue;
+
+						let totalX = vxd + spriteX;
+						let totalY = vyd + spriteY;
+						if (this.quirks.clipSprites) {
+							if (totalX >= this.width || totalY >= this.height) continue;
+						} else {
+							totalX %= this.width;
+							totalY %= this.height;
 						}
+
+						const index = totalY * this.width + totalX;
+						if (this.display[index] === 1) {
+							this.V[0xF] = 1;
+						}
+						this.display[index] ^= 1;
 					}
 				}
 				this.pc += 2;
@@ -497,7 +553,7 @@ export class Chip {
 					case 0x0029: {
 						const x = (opcode & 0x0F00) >> 8;
 						const character = this.V[x];
-						this.I = 0x050 + ((character ?? 0) * 5);
+						this.I = this.highResolution ? 0x0A0 + ((character ?? 0) * 10) : 0x050 + ((character ?? 0) * 5);
 						this.pc += 2;
 						logger.info("FX29 Setting I to Character V[" + x + "] = " + this.V[x] + " Offset to 0x" + this.I.toString(16).toUpperCase());
 						break;
@@ -560,6 +616,46 @@ export class Chip {
 
 	}
 
+	private scrollDown(amount: number): void {
+		const n = Math.max(0, Math.min(amount, this.height));
+		if (n === 0) return;
+		for (let y = this.height - 1; y >= n; y--) {
+			for (let x = 0; x < this.width; x++) {
+				this.display[y * this.width + x] = this.display[(y - n) * this.width + x] ?? 0;
+			}
+		}
+		for (let y = 0; y < n; y++) {
+			for (let x = 0; x < this.width; x++) {
+				this.display[y * this.width + x] = 0;
+			}
+		}
+		this.needRedraw = true;
+	}
+
+	private scrollRight(): void {
+		for (let y = 0; y < this.height; y++) {
+			for (let x = this.width - 1; x >= 4; x--) {
+				this.display[y * this.width + x] = this.display[y * this.width + x - 4] ?? 0;
+			}
+			for (let x = 0; x < 4; x++) {
+				this.display[y * this.width + x] = 0;
+			}
+		}
+		this.needRedraw = true;
+	}
+
+	private scrollLeft(): void {
+		for (let y = 0; y < this.height; y++) {
+			for (let x = 0; x < this.width - 4; x++) {
+				this.display[y * this.width + x] = this.display[y * this.width + x + 4] ?? 0;
+			}
+			for (let x = this.width - 4; x < this.width; x++) {
+				this.display[y * this.width + x] = 0;
+			}
+		}
+		this.needRedraw = true;
+	}
+
 	/** 导出完整状态；数组均为副本，调用方可安全序列化。 */
 	public getState(): ChipState {
 		return {
@@ -573,6 +669,8 @@ export class Chip {
 			delayTimer: this.delay_timer,
 			soundTimer: this.sound_timer,
 			display: Array.from(this.display),
+			highResolution: this.highResolution,
+			halted: this.halted,
 			needRedraw: this.needRedraw,
 		};
 	}
@@ -581,12 +679,14 @@ export class Chip {
 	 * 从存档恢复状态。会校验数组长度与数值范围；恢复后强制重绘。
 	 */
 	public loadState(state: ChipState): void {
-		if (!state || state.version !== CHIP8_STATE_VERSION) {
+		if (!state || (state.version !== 1 && state.version !== CHIP8_STATE_VERSION)) {
 			throw new RangeError(`Unsupported state version: ${String(state?.version)}`);
 		}
+		const highResolution = state.version >= 2 && state.highResolution === true;
+		const displayLength = highResolution ? 128 * 64 : 64 * 32;
 		assertBytes(state.memory, this.memory.length, "memory");
 		assertBytes(state.v, this.V.length, "v");
-		assertBytes(state.display, this.display.length, "display");
+		assertBytes(state.display, displayLength, "display");
 		assertInt(state.i, 0, 0xFFF, "i");
 		assertInt(state.pc, 0, 0xFFF, "pc");
 		assertInt(state.sp, 0, this.stack.length, "sp");
@@ -612,7 +712,9 @@ export class Chip {
 		this.stackPointer = state.sp;
 		this.delay_timer = state.delayTimer;
 		this.sound_timer = state.soundTimer;
+		this.setHighResolution(highResolution);
 		this.display.set(state.display);
+		this.halted = state.version >= 2 && state.halted === true;
 		// 无论存档里的标记如何，恢复后都必须让宿主重绘
 		this.needRedraw = true;
 	}
@@ -654,6 +756,33 @@ export class Chip {
 		return { ...this.quirks };
 	}
 
+	/** 切换 64×32 / 128×64 显示模式；切换时清空显存并请求重绘。 */
+	public setHighResolution(high: boolean): void {
+		if (this.highResolution === high) return;
+		this.highResolution = high;
+		this.width = high ? 128 : 64;
+		this.height = high ? 64 : 32;
+		this.display = new Uint8Array(this.width * this.height);
+		this.needRedraw = true;
+	}
+
+	public isHighResolution(): boolean {
+		return this.highResolution;
+	}
+
+	public getWidth(): number {
+		return this.width;
+	}
+
+	public getHeight(): number {
+		return this.height;
+	}
+
+	/** 00FD 后为 true，宿主可据此暂停。 */
+	public isHalted(): boolean {
+		return this.halted;
+	}
+
 	public getFrameBuffer(): Uint8Array {
 		return this.display;
 	}
@@ -687,6 +816,9 @@ export class Chip {
 	public loadFontset(): void {
 		for (let i = 0; i < ChipData.fontset.length; i++) {
 			this.memory[0x50 + i] = ChipData.fontset[i]!;
+		}
+		for (let i = 0; i < ChipData.highFontset.length; i++) {
+			this.memory[0xA0 + i] = ChipData.highFontset[i]!;
 		}
 	}
 

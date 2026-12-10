@@ -276,6 +276,7 @@ export class Emulator {
         this.skipBreakpointOnce = null;
 
         this.keyboard.clearKeyBuffer();
+        this.syncScreenSize();
         this.screen.render(this.chip8.getFrameBuffer());
         this.chip8.removeDrawFlag();
         this.debugUI.reset();
@@ -456,6 +457,7 @@ export class Emulator {
         this.skipBreakpointOnce = null;
         this.chip8.setKeyBuffer(this.keyboard.getKeyBuffer());
         this.chip8.run();
+        this.syncScreenSize();
         if (this.chip8.isNeedRedraw()) {
             this.screen.render(this.chip8.getFrameBuffer());
             this.chip8.removeDrawFlag();
@@ -472,6 +474,7 @@ export class Emulator {
 
         this.chip8.loadRom(this.romBytes);
         this.keyboard.clearKeyBuffer();
+        this.syncScreenSize();
         this.screen.render(this.chip8.getFrameBuffer());
         this.chip8.removeDrawFlag();
         this.debugUI.reset();
@@ -520,6 +523,7 @@ export class Emulator {
             }
             this.chip8.loadState(saved.state);
             this.keyboard.clearKeyBuffer();
+            this.syncScreenSize();
             this.screen.render(this.chip8.getFrameBuffer());
             this.chip8.removeDrawFlag();
             this.debugUI.reset();
@@ -544,6 +548,14 @@ export class Emulator {
         }, 2500);
     }
 
+    private syncScreenSize(): void {
+        const width = this.chip8.getWidth();
+        const height = this.chip8.getHeight();
+        if (width !== this.screen.getWidth() || height !== this.screen.getHeight()) {
+            this.screen.resize(width, height);
+        }
+    }
+
     /** 一帧：先按 60 Hz 推进定时器，再执行本帧的指令并重绘 */
     private tick(): void {
         this.chip8.setKeyBuffer(this.keyboard.getKeyBuffer());
@@ -558,6 +570,13 @@ export class Emulator {
         }
 
         for (let i = 0; i < this.cyclesPerFrame; i++) {
+            if (this.chip8.isHalted()) {
+                this.paused = true;
+                this.controls.setPaused(true);
+                this.setStatus("程序已退出");
+                this.debugUI.update();
+                break;
+            }
             const pc = this.chip8.getPC();
             if (this.skipBreakpointOnce === pc) {
                 this.skipBreakpointOnce = null;
@@ -571,6 +590,7 @@ export class Emulator {
             this.chip8.run();
         }
 
+        this.syncScreenSize();
         if (this.chip8.isNeedRedraw()) {
             this.screen.render(this.chip8.getFrameBuffer());
             this.chip8.removeDrawFlag();

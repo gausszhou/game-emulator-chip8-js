@@ -130,6 +130,8 @@ A 0 B F
 | `7XNN` / `FX1E` 的 `VF` | 不修改 |
 | 定时器 | 由宿主以 60 Hz 调用 `tickTimers()` 递减 |
 | `FX0A` | 无按键时停在本条指令；有按键时取第一个按下的键 |
+| SCHIP `DXY0` | 绘制 16×16 sprite |
+| SCHIP `00FD` | 停机，`isHalted()` 为 true |
 | 栈溢出 / 下溢 | 抛出错误 |
 | 非法操作码 | 抛出错误 |
 
@@ -141,7 +143,7 @@ A 0 B F
 - **XO-CHIP**：多显存平面、平面选择、`5XY2/5XY3`、长 ROM。
 - **CHIP-10 / Hi-Res / CHIP-8C / CHIP-8X**：早期社区扩展，主要是分辨率与有限颜色。
 
-本项目当前只实现标准 CHIP-8，不包含上述扩展；扩展计划见 [ROADMAP.md](./ROADMAP.md)。
+本项目已实现标准 CHIP-8 与 SCHIP 的分辨率、滚动、`00FD`、16×16 sprite 和 hires 字体；XO-CHIP 仍按 [ROADMAP.md](./ROADMAP.md) 计划。
 
 ## 本项目结构
 
@@ -170,7 +172,7 @@ pnpm --filter @game-emulator/chip8-core test
 pnpm typecheck
 ```
 
-当前共 72 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
+当前共 78 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归，`schip.test.ts` 覆盖高分辨率与滚动。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
 
 ## 常见问题
 

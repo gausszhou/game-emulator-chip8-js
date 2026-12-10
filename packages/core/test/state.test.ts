@@ -47,9 +47,28 @@ describe("Chip state", () => {
         expect(target.getI()).toBe(0x50);
     });
 
+    it("round-trips high-resolution display and halt state", () => {
+        const chip = new Chip();
+        chip.loadRom(new Uint8Array([0x00, 0xff, 0x00, 0xfd]));
+        chip.run();
+        chip.run();
+        const saved = chip.getState();
+        expect(saved.highResolution).toBe(true);
+        expect(saved.halted).toBe(true);
+        expect(saved.display.length).toBe(128 * 64);
+
+        const restored = new Chip();
+        restored.loadState(saved);
+        expect(restored.isHighResolution()).toBe(true);
+        expect(restored.isHalted()).toBe(true);
+        expect(restored.getWidth()).toBe(128);
+        expect(restored.getHeight()).toBe(64);
+        expect({ ...restored.getState(), needRedraw: false }).toEqual({ ...saved, needRedraw: false });
+    });
+
     it("rejects unsupported versions and malformed fields", () => {
         const base = program().getState();
-        expect(() => new Chip().loadState({ ...base, version: 2 })).toThrow(/version/i);
+        expect(() => new Chip().loadState({ ...base, version: 3 })).toThrow(/version/i);
         expect(() => new Chip().loadState({ ...base, memory: base.memory.slice(1) })).toThrow(/memory length/i);
         expect(() => new Chip().loadState({ ...base, v: [...base.v.slice(1), 256] })).toThrow(/Invalid v/);
         expect(() => new Chip().loadState({ ...base, stack: base.stack.slice(1) })).toThrow(/stack length/i);

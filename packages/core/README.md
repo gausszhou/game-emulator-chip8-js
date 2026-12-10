@@ -48,7 +48,10 @@ if (chip.isNeedRedraw()) {
 | `loadRom(rom: Uint8Array)` | 校验大小（最大 3584 字节）后执行 `reset()`，把 ROM 写入 `0x200`；超长抛 `RangeError` |
 | `run()` | 取指、解码并执行 **一条** 指令；PC 越界时抛 `Error` |
 | `tickTimers()` | 以 60 Hz 为节拍推进延迟/声音定时器；由宿主按固定频率调用，与 `run()` 次数无关 |
-| `getFrameBuffer()` | 返回内部 2048 字节显存（64×32，行优先） |
+| `getFrameBuffer()` | 返回当前分辨率显存（64×32 或 128×64，行优先） |
+| `getWidth()` / `getHeight()` | 当前显示宽高 |
+| `isHighResolution()` / `setHighResolution(high)` | 查询/切换 SCHIP 128×64 模式（切换会清屏） |
+| `isHalted()` | `00FD` 后为 true，宿主可据此暂停 |
 | `getMemory()` | 返回 4096 字节内存副本，供反汇编/调试读取 |
 | `isNeedRedraw()` / `removeDrawFlag()` | 查询/清除重绘标志 |
 | `setQuirks(quirks)` / `getQuirks()` | 增量更新 / 读取 quirk 配置 |
@@ -57,6 +60,16 @@ if (chip.isNeedRedraw()) {
 | `setKeyBuffer(keys: number[])` / `setKey(key, pressed)` | 设置 16 键状态（0/1） |
 | `getPC()` / `getRegisters()` / `getI()` | 调试读取 PC、`V0–VF`、`I` |
 | `disassemble(opcode)` | 把 16 位指令格式化为可读文本 |
+
+## SCHIP
+
+- `00FE` / `00FF`：切换 64×32 与 128×64，切换时清空显存；
+- `00CN`：向下滚动 N 像素；`00FB` / `00FC`：向右/向左滚动 4 像素；
+- `00FD`：退出解释器，`isHalted()` 变为 true，`run()` 变成空操作，`reset()` 清除；
+- `DXY0`：绘制 16×16 sprite（读取 32 字节）；
+- `FX29`：低分辨率指向 `0x50` 的 5 字节字体，高分辨率指向 `0xA0` 的 10 字节字体。
+
+当前只实现 SCHIP 的显示与滚动子集，XO-CHIP 尚未实现。
 
 ## 反汇编
 
@@ -71,7 +84,7 @@ console.log(disassemble(opcode)); // 例如 "JP 0x200"
 
 ## 状态存档
 
-`getState()` 返回可 JSON 序列化的 `ChipState`（含内存、寄存器、`I`、`PC`、栈、定时器与显存），`loadState()` 会校验长度与取值范围，并在恢复后强制重绘。格式版本由 `CHIP8_STATE_VERSION` 标识。
+`getState()` 返回可 JSON 序列化的 `ChipState`（含内存、寄存器、`I`、`PC`、栈、定时器与显存），`loadState()` 会校验长度与取值范围，并在恢复后强制重绘。格式版本由 `CHIP8_STATE_VERSION` 标识（当前为 2，含 `highResolution` / `halted`；版本 1 存档会自动按低分辨率迁移）。
 
 ```ts
 const saved = chip.getState();
@@ -146,6 +159,7 @@ pnpm --filter @game-emulator/chip8-core test:watch
 - [roms.test.ts](./test/roms.test.ts)：三个内置 ROM 运行 5000 条指令后的显存快照；
 - [state.test.ts](./test/state.test.ts)：状态导出/恢复与非法存档校验；
 - [disassembler.test.ts](./test/disassembler.test.ts)：反汇编格式与未知操作码回退；
-- [compat.test.ts](./test/compat.test.ts)：两个公共测试 ROM 的兼容性与画面快照。
+- [compat.test.ts](./test/compat.test.ts)：两个公共测试 ROM 的兼容性与画面快照；
+- [schip.test.ts](./test/schip.test.ts)：高分辨率切换、滚动、16×16 sprite、hires 字体与 `00FD`。
 
-当前共 72 个用例。
+当前共 78 个用例。

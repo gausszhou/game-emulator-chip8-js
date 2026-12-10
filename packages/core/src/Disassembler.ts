@@ -21,7 +21,15 @@ export function disassemble(opcode: number): string {
             switch (nnn) {
                 case 0x00E0: return "CLS";
                 case 0x00EE: return "RET";
-                default: return `SYS 0x${hex(nnn, 3)}`;
+                case 0x00FB: return "SCROLL RIGHT";
+                case 0x00FC: return "SCROLL LEFT";
+                case 0x00FD: return "EXIT";
+                case 0x00FE: return "LOW";
+                case 0x00FF: return "HIGH";
+                default:
+                    return (opcode & 0xFFF0) === 0x00C0
+                        ? `SCROLL DOWN 0x${hex(n, 1)}`
+                        : `SYS 0x${hex(nnn, 3)}`;
             }
         case 0x1000: return `JP 0x${hex(nnn, 3)}`;
         case 0x2000: return `CALL 0x${hex(nnn, 3)}`;

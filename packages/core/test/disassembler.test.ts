@@ -9,6 +9,12 @@ describe("disassemble", () => {
         expect(disassemble(0x1220)).toBe("JP 0x220");
         expect(disassemble(0x2345)).toBe("CALL 0x345");
         expect(disassemble(0x1abc)).toBe("JP 0xABC");
+        expect(disassemble(0x00fb)).toBe("SCROLL RIGHT");
+        expect(disassemble(0x00fc)).toBe("SCROLL LEFT");
+        expect(disassemble(0x00fd)).toBe("EXIT");
+        expect(disassemble(0x00fe)).toBe("LOW");
+        expect(disassemble(0x00ff)).toBe("HIGH");
+        expect(disassemble(0x00c3)).toBe("SCROLL DOWN 0x3");
     });
 
     it("formats skips, loads and arithmetic", () => {

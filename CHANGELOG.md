@@ -13,6 +13,7 @@
 - Web 端新增音量、静音与波形选择，声音持续到 sound timer 归零，设置写入 `localStorage`。
 - Web 端新增全屏模式（隐藏工具栏、保留退出按钮）与 900px 以下的纵向响应式布局。
 - 核心包新增公共测试 ROM fixtures（corax89 MIT、metteo Apache-2.0）与兼容性画面快照回归。
+- 核心包实现 SCHIP：128×64 高分辨率、`00CN`/`00FB`/`00FC`/`00FD`/`00FE`/`00FF`、`DXY0` 16×16 sprite 与 hires 字体；Web Canvas 自动跟随分辨率。
 
 ## [0.0.3] - 2026-12-10
 

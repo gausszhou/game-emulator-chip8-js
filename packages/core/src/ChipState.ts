@@ -1,5 +1,5 @@
 /** 存档格式版本；字段变化时递增。 */
-export const CHIP8_STATE_VERSION = 1;
+export const CHIP8_STATE_VERSION = 2;
 
 /** 可序列化的完整虚拟机状态。 */
 export interface ChipState {
@@ -13,5 +13,7 @@ export interface ChipState {
     delayTimer: number;
     soundTimer: number;
     display: number[];
+    highResolution: boolean;
+    halted: boolean;
     needRedraw: boolean;
 }
