@@ -24,7 +24,8 @@
         "format:check": "prettier --check .",
         "test:e2e": "playwright test",
         "test:e2e:ui": "playwright test --ui",
-        "test:coverage": "pnpm --filter @game-emulator/chip8-core test:coverage"
+        "test:coverage": "pnpm --filter @game-emulator/chip8-core test:coverage",
+        "lint:md": "markdownlint-cli2"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
@@ -33,6 +34,7 @@
         "eslint": "^10.16.0",
         "eslint-config-prettier": "^10.2.0",
         "globals": "^17.15.0",
+        "markdownlint-cli2": "^0.24.2",
         "prettier": "^3.10.2",
         "typescript-eslint": "^8.75.0"
     }

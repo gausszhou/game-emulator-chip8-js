@@ -42,7 +42,7 @@ pnpm --filter @game-emulator/chip8-web typecheck
 
 ## 源码结构
 
-```
+```text
 apps/web/
 ├── index.html
 ├── public/programs/        # pong2.c8 / invaders.c8 / tetris.c8

@@ -28,6 +28,7 @@ pnpm test          # 核心包单测（Vitest）
 pnpm test:coverage # 单测 + 覆盖率阈值（90/80/95/92）
 pnpm test:e2e      # Playwright 端到端测试
 pnpm lint          # ESLint
+pnpm lint:md       # Markdownlint
 pnpm format:check  # Prettier 格式检查
 pnpm typecheck
 pnpm build         # 输出到仓库根 dist/

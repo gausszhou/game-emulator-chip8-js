@@ -142,7 +142,7 @@ interface AudioDevice {
 
 ## 目录
 
-```
+```text
 src/
 ├── Chip.ts         # CPU、指令解释、显存、定时器
 ├── ChipData.ts     # 0x50 处的 0–F 字体集
