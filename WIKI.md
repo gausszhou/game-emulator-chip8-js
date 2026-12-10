@@ -176,6 +176,7 @@ pnpm test                              # 核心单测（Vitest）
 pnpm --filter @game-emulator/chip8-core test
 pnpm lint                              # ESLint
 pnpm format:check                      # Prettier
+pnpm test:e2e                          # Playwright（需先安装 Chromium）
 pnpm typecheck
 ```
 

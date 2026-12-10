@@ -8,3 +8,6 @@ pnpm-lock.yaml
 packages/core/test/fixtures
 apps/web/public/programs
 legacy
+playwright-report
+test-results
+blob-report

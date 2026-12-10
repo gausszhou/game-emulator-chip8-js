@@ -36,7 +36,7 @@
 ## 工程化与文档
 
 - [x] ESLint + Prettier，并纳入 CI
-- [ ] Playwright 端到端测试：ROM 切换、按键、Canvas 像素断言
+- [x] Playwright 端到端测试：ROM 切换、按键、Canvas 像素断言
 - [ ] Vitest 覆盖率报告与阈值
 - [ ] actionlint / markdownlint 纳入 CI
 - [ ] 发布自动化：tag、GitHub Release 与构建产物上传

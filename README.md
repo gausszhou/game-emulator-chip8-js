@@ -25,6 +25,7 @@
 pnpm install
 pnpm dev        # http://127.0.0.1:9828
 pnpm test          # 核心包单测（Vitest）
+pnpm test:e2e      # Playwright 端到端测试
 pnpm lint          # ESLint
 pnpm format:check  # Prettier 格式检查
 pnpm typecheck

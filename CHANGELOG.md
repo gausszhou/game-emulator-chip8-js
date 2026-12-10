@@ -17,6 +17,7 @@
 - 核心包实现 XO-CHIP：64 KB 内存与长 ROM、`F000` 长地址、双绘制平面与 `FN01` 掩码、`5XY2`/`5XY3` 区间存取；Web 端增加四色渲染。
 - 增加 XO-CHIP `00DN`/`F002`/`FX30` 支持，并引入 Octo MIT 公共 ROM 做扩展兼容性回归。
 - 引入 ESLint flat config 与 Prettier，统一代码格式并纳入 CI。
+- 引入 Playwright：覆盖内置 ROM 切换、物理按键与 XO-CHIP Canvas 像素断言，并纳入 CI。
 
 ## [0.0.3] - 2026-12-10
 
