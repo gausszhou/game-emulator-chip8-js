@@ -21,6 +21,7 @@
 - 引入 Vitest V8 覆盖率报告与阈值，CI 上传覆盖率产物。
 - 引入 actionlint 与 markdownlint-cli2，CI 校验工作流与 Markdown。
 - 增加本地发布脚本与 tag 触发的 Release 工作流，自动构建 zip、SHA-256 并上传 GitHub Release。
+- 增加 `CONTRIBUTING.md` 与 Pong 2 操作演示 GIF。
 
 ## [0.0.3] - 2026-12-10
 

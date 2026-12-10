@@ -6,6 +6,8 @@
 
 线上体验：<https://gausszhou.github.io/game-emulator-chip8-js/>
 
+![CHIP-8 模拟器演示](./docs/demo.gif)
+
 ## 结构
 
 `apps/web` 是浏览器宿主，`packages/core` 是与 DOM 无关的 CPU 核心，另有归档与部署脚本（`scripts/`、`shells/`）。
@@ -23,7 +25,7 @@
 
 ```bash
 pnpm install
-pnpm dev        # http://127.0.0.1:9828
+pnpm dev           # http://127.0.0.1:9828
 pnpm test          # 核心包单测（Vitest）
 pnpm test:coverage # 单测 + 覆盖率阈值（90/80/95/92）
 pnpm test:e2e      # Playwright 端到端测试
@@ -70,6 +72,7 @@ CHIP-8 是一种诞生于 20 世纪 70 年代中后期（1977 年左右）的解
 - [CHANGELOG.md](./CHANGELOG.md)：版本变更记录
 - [CONTEXT.md](./CONTEXT.md)：领域术语表
 - [docs/adr/](./docs/adr/)：架构决策记录
+- [CONTRIBUTING.md](./CONTRIBUTING.md)：开发、测试与提交流程
 
 ## 参考资料
 

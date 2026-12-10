@@ -1,6 +1,6 @@
 # Roadmap
 
-当前发布版本为 `v0.0.3`（2026-12-10）。0.0.3、0.1.0 与 0.2.0 范围已完成，进入工程化阶段。
+当前发布版本为 `v0.0.3`（2026-12-10）。0.0.3、0.1.0、0.2.0 范围及工程化项均已完成，发布流程见 [CONTRIBUTING](./CONTRIBUTING.md#发布)。
 
 图例：✅ 已完成 · 🚧 进行中 · 📋 计划中
 
@@ -41,7 +41,7 @@
 - [x] actionlint / markdownlint 纳入 CI
 - [x] 发布自动化：tag、GitHub Release 与构建产物上传
 - [x] 架构文档（[CONTEXT.md](./CONTEXT.md)、[docs/adr](./docs/adr/)、[WIKI.md](./WIKI.md)）
-- [ ] `CONTRIBUTING.md` 与演示 GIF
+- [x] `CONTRIBUTING.md` 与演示 GIF
 
 ## 非目标
 
