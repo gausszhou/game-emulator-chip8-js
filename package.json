@@ -23,7 +23,8 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "test:e2e": "playwright test",
-        "test:e2e:ui": "playwright test --ui"
+        "test:e2e:ui": "playwright test --ui",
+        "test:coverage": "pnpm --filter @game-emulator/chip8-core test:coverage"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

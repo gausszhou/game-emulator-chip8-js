@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
     verify:
-        name: Lint / Format / Typecheck / Test / Build
+        name: Lint / Format / Typecheck / Test / Coverage / Build
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -48,8 +48,16 @@ jobs:
             - name: Typecheck
               run: pnpm typecheck
 
-            - name: Test
-              run: pnpm test
+            - name: Test with coverage
+              run: pnpm test:coverage
+
+            - name: Upload coverage report
+              if: always()
+              uses: actions/upload-artifact@v7
+              with:
+                  name: coverage-report
+                  path: packages/core/coverage
+                  retention-days: 7
 
             - name: Build
               run: pnpm build

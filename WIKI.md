@@ -173,6 +173,7 @@ A 0 B F
 
 ```bash
 pnpm test                              # 核心单测（Vitest）
+pnpm test:coverage                     # 单测 + 覆盖率阈值
 pnpm --filter @game-emulator/chip8-core test
 pnpm lint                              # ESLint
 pnpm format:check                      # Prettier
@@ -180,7 +181,7 @@ pnpm test:e2e                          # Playwright（需先安装 Chromium）
 pnpm typecheck
 ```
 
-当前共 91 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归，`schip.test.ts` 覆盖高分辨率与滚动，`xo.test.ts` 覆盖 64 KB 内存、平面掩码与区间指令，`extensions.test.ts` 用 Octo 公共 ROM 做 XO-CHIP / SCHIP 兼容性快照。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
+覆盖率由 `pnpm test:coverage` 生成（V8 provider），阈值为 statements 90%、branches 80%、functions 95%、lines 92%，报告输出到 `packages/core/coverage`。当前共 91 个用例：`chip.test.ts` 覆盖装载/复位、算术/移位、绘图与碰撞、栈异常与定时器；`opcodes.test.ts` 逐条覆盖 35 条标准指令；`roms.test.ts` 对三个内置 ROM 运行 5000 条指令并比对显存哈希快照；`quirks.test.ts` 与 `state.test.ts` 覆盖 quirk 语义和状态存档，`disassembler.test.ts` 覆盖反汇编格式，`compat.test.ts` 对两个公共测试 ROM 做兼容性回归，`schip.test.ts` 覆盖高分辨率与滚动，`xo.test.ts` 覆盖 64 KB 内存、平面掩码与区间指令，`extensions.test.ts` 用 Octo 公共 ROM 做 XO-CHIP / SCHIP 兼容性快照。Web 端调试面板显示 FPS、`V0–VF` 与 `PC`，可用于观察 ROM 行为。
 
 ## 常见问题
 

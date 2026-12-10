@@ -18,6 +18,7 @@
 - 增加 XO-CHIP `00DN`/`F002`/`FX30` 支持，并引入 Octo MIT 公共 ROM 做扩展兼容性回归。
 - 引入 ESLint flat config 与 Prettier，统一代码格式并纳入 CI。
 - 引入 Playwright：覆盖内置 ROM 切换、物理按键与 XO-CHIP Canvas 像素断言，并纳入 CI。
+- 引入 Vitest V8 覆盖率报告与阈值，CI 上传覆盖率产物。
 
 ## [0.0.3] - 2026-12-10
 
